@@ -1,0 +1,1201 @@
+{
+  "schema": {
+    "param_types": {
+      "int": {},
+      "number": {},
+      "bool": {},
+      "string": {},
+      "list_int": {
+        "description": "整数列表",
+        "separator": [
+          "|",
+          ","
+        ],
+        "default": [],
+        "placeholder": "输入整数ID, 多个用 | 或 , 隔开"
+      },
+      "list_number": {
+        "description": "数字列表",
+        "separator": [
+          "|",
+          ","
+        ],
+        "default": [],
+        "placeholder": "输入数字, 多个用 | 或 , 隔开"
+      },
+      "list_string": {
+        "description": "字符串列表",
+        "separator": [
+          "|",
+          ","
+        ],
+        "default": [],
+        "placeholder": "输入字符串, 多个用 | 或 , 隔开"
+      }
+    }
+  },
+  "categories": {
+    "Trigger": {
+      "SkillStart": {
+        "action_type": 100,
+        "displayName": "技能开始",
+        "outputs": [
+          {
+            "key": "trigger",
+            "type": "bool",
+            "default": true
+          },
+          {
+            "key": "caster_uuid",
+            "type": "string"
+          },
+          {
+            "key": "skill_id",
+            "type": "int"
+          }
+        ]
+      },
+      "OnCast": {
+        "action_type": 101,
+        "displayName": "技能释放触发",
+        "outputs": [
+          {
+            "key": "trigger",
+            "type": "bool",
+            "default": true
+          },
+          {
+            "key": "caster_uuid",
+            "type": "string"
+          },
+          {
+            "key": "skill_id",
+            "type": "int"
+          },
+          {
+            "key": "target_uuid",
+            "type": "string"
+          }
+        ],
+        "param_name_map": {
+          "技能ID": "skill_id"
+        },
+        "params": {
+          "skill_id": {
+            "type": "int",
+            "required": false,
+            "default": 0
+          }
+        }
+      },
+      "OnHit": {
+        "action_type": 102,
+        "displayName": "命中触发",
+        "outputs": [
+          {
+            "key": "trigger",
+            "type": "bool",
+            "default": true
+          },
+          {
+            "key": "target_uuid",
+            "type": "string"
+          },
+          {
+            "key": "damage_value",
+            "type": "number"
+          }
+        ]
+      },
+      "OnCrit": {
+        "action_type": 103,
+        "displayName": "暴击触发",
+        "outputs": [
+          {
+            "key": "trigger",
+            "type": "bool",
+            "default": true
+          },
+          {
+            "key": "target_uuid",
+            "type": "string"
+          }
+        ]
+      },
+      "OnDamageTaken": {
+        "action_type": 104,
+        "displayName": "受到伤害触发",
+        "outputs": [
+          {
+            "key": "damage_value",
+            "type": "number"
+          },
+          {
+            "key": "attacker_uuid",
+            "type": "string"
+          },
+          {
+            "key": "damage_type",
+            "type": "int"
+          }
+        ],
+        "param_name_map": {
+          "伤害类型": "damage_type"
+        },
+        "params": {
+          "damage_type": {
+            "type": "enum",
+            "required": false,
+            "default": 0,
+            "options_map": {
+              "0": "全部",
+              "1": "物理",
+              "2": "魔法",
+              "3": "真实"
+            }
+          }
+        }
+      },
+      "OnBuffAdd": {
+        "action_type": 105,
+        "displayName": "获得状态触发",
+        "outputs": [
+          {
+            "key": "status_id",
+            "type": "int"
+          },
+          {
+            "key": "stack",
+            "type": "int"
+          },
+          {
+            "key": "target_uuid",
+            "type": "string"
+          }
+        ],
+        "params": {
+          "status_id": {
+            "type": "int",
+            "required": false,
+            "default": 0
+          }
+        }
+      },
+      "OnBuffRemove": {
+        "action_type": 106,
+        "displayName": "状态移除触发",
+        "outputs": [
+          {
+            "key": "status_id",
+            "type": "int"
+          },
+          {
+            "key": "target_uuid",
+            "type": "string"
+          }
+        ]
+      },
+      "OnDeath": {
+        "action_type": 107,
+        "displayName": "死亡触发",
+        "outputs": [
+          {
+            "key": "dead_uuid",
+            "type": "string"
+          },
+          {
+            "key": "killer_uuid",
+            "type": "string"
+          }
+        ]
+      },
+      "OnRoundEnd": {
+        "action_type": 108,
+        "displayName": "回合结束触发",
+        "outputs": [
+          {
+            "key": "round_no",
+            "type": "int"
+          }
+        ]
+      }
+    },
+    "Condition": {
+      "Compare": {
+        "action_type": 1100,
+        "displayName": "数值比较",
+        "outputs": [
+          {
+            "key": "result",
+            "type": "bool",
+            "default": false
+          }
+        ],
+        "param_name_map": {
+          "A": "a",
+          "操作": "op",
+          "B": "b"
+        },
+        "params": {
+          "a": {
+            "type": "number",
+            "required": true,
+            "default": 0
+          },
+          "op": {
+            "type": "enum",
+            "required": true,
+            "options_map": {
+              "0": "==",
+              "1": "!=",
+              "2": "<",
+              "3": "<=",
+              "4": ">",
+              "5": ">="
+            }
+          },
+          "b": {
+            "type": "number",
+            "required": true,
+            "default": 0
+          }
+        }
+      },
+      "HasStatus": {
+        "action_type": 1101,
+        "displayName": "是否拥有状态",
+        "outputs": [
+          {
+            "key": "result",
+            "type": "bool",
+            "default": false
+          }
+        ],
+        "param_name_map": {
+          "目标": "target",
+          "状态ID": "status_id"
+        },
+        "params": {
+          "target": {
+            "type": "enum",
+            "options_map": {
+              "0": "自己",
+              "1": "目标"
+            },
+            "default": 0
+          },
+          "status_id": {
+            "type": "int",
+            "required": true,
+            "default": 0
+          }
+        }
+      },
+      "HpPercent": {
+        "action_type": 1102,
+        "displayName": "生命比例判断",
+        "outputs": [
+          {
+            "key": "result",
+            "type": "bool",
+            "default": false
+          }
+        ],
+        "param_name_map": {
+          "目标": "target",
+          "比例": "percent"
+        },
+        "params": {
+          "target": {
+            "type": "enum",
+            "options_map": {
+              "0": "自己",
+              "1": "目标"
+            }
+          },
+          "percent": {
+            "type": "number",
+            "default": 0.5
+          }
+        }
+      }
+    },
+    "Action": {
+      "Damage": {
+        "action_type": 2001,
+        "displayName": "造成伤害",
+        "outputs": [
+          {
+            "key": "damage_value",
+            "type": "number"
+          },
+          {
+            "key": "critical",
+            "type": "bool"
+          },
+          {
+            "key": "target_uuid",
+            "type": "string"
+          },
+          {
+            "key": "killed",
+            "type": "bool"
+          },
+          {
+            "key": "result",
+            "type": "number"
+          }
+        ],
+        "param_name_map": {
+          "目标": "target",
+          "伤害类型": "damage_type",
+          "伤害值": "value",
+          "允许暴击": "can_crit"
+        },
+        "params": {
+          "target": {
+            "type": "enum",
+            "required": true,
+            "default": 1,
+            "options_map": {
+              "1": "目标",
+              "2": "自己",
+              "3": "范围目标"
+            }
+          },
+          "damage_type": {
+            "type": "enum",
+            "required": true,
+            "default": 1,
+            "options_map": {
+              "1": "物理",
+              "2": "魔法",
+              "3": "真实"
+            }
+          },
+          "value": {
+            "type": "number",
+            "required": true,
+            "default": 100
+          },
+          "can_crit": {
+            "type": "bool",
+            "required": false,
+            "default": true
+          }
+        }
+      },
+      "ApplyHeal": {
+        "action_type": 2002,
+        "displayName": "治疗",
+        "outputs": [
+          {
+            "key": "heal_value",
+            "type": "number"
+          },
+          {
+            "key": "target_uuid",
+            "type": "string"
+          },
+          {
+            "key": "over_heal",
+            "type": "number"
+          },
+          {
+            "key": "result",
+            "type": "number"
+          }
+        ],
+        "param_name_map": {
+          "目标": "target",
+          "治疗量": "value"
+        },
+        "params": {
+          "target": {
+            "type": "enum",
+            "default": 1,
+            "options_map": {
+              "1": "自己",
+              "2": "目标",
+              "3": "队伍"
+            }
+          },
+          "value": {
+            "type": "number",
+            "default": 100
+          }
+        }
+      },
+      "AddStatus": {
+        "action_type": 2003,
+        "displayName": "添加状态(Buff/Debuff)",
+        "outputs": [
+          {
+            "key": "status_applied",
+            "type": "bool"
+          },
+          {
+            "key": "status_id",
+            "type": "int"
+          },
+          {
+            "key": "stack",
+            "type": "int"
+          },
+          {
+            "key": "duration",
+            "type": "int"
+          },
+          {
+            "key": "target_uuid",
+            "type": "string"
+          },
+          {
+            "key": "result",
+            "type": "number"
+          }
+        ],
+        "param_name_map": {
+          "目标": "target",
+          "状态ID": "status_id",
+          "层数": "stack",
+          "持续时间": "duration",
+          "概率": "chance"
+        },
+        "params": {
+          "target": {
+            "type": "enum",
+            "default": 1,
+            "options_map": {
+              "1": "目标",
+              "2": "自己"
+            }
+          },
+          "status_id": {
+            "type": "int",
+            "required": true,
+            "default": 0
+          },
+          "stack": {
+            "type": "int",
+            "default": 1
+          },
+          "duration": {
+            "type": "int",
+            "default": 0
+          },
+          "chance": {
+            "type": "number",
+            "default": 100
+          }
+        }
+      },
+      "RemoveStatus": {
+        "action_type": 2004,
+        "displayName": "驱散状态",
+        "outputs": [
+          {
+            "key": "removed",
+            "type": "bool"
+          },
+          {
+            "key": "removed_count",
+            "type": "int"
+          },
+          {
+            "key": "removed_status_list",
+            "type": "list_int"
+          },
+          {
+            "key": "target_uuid",
+            "type": "string"
+          }
+        ],
+        "param_name_map": {
+          "目标": "target",
+          "类型": "remove_type",
+          "数量": "count",
+          "状态ID列表": "remove_status_list"
+        },
+        "params": {
+          "target": {
+            "type": "enum",
+            "default": 2,
+            "options_map": {
+              "1": "自己",
+              "2": "目标"
+            }
+          },
+          "remove_type": {
+            "type": "enum",
+            "default": 3,
+            "options_map": {
+              "1": "Buff",
+              "2": "Debuff",
+              "3": "全部"
+            }
+          },
+          "count": {
+            "type": "int",
+            "default": 1
+          },
+          "remove_status_list": {
+            "type": "list_int",
+            "required": false
+          }
+        }
+      },
+      "Control": {
+        "action_type": 2005,
+        "displayName": "施加控制",
+        "outputs": [
+          {
+            "key": "control_applied",
+            "type": "bool"
+          },
+          {
+            "key": "control_type",
+            "type": "int"
+          },
+          {
+            "key": "duration",
+            "type": "number"
+          },
+          {
+            "key": "target_uuid",
+            "type": "string"
+          }
+        ],
+        "param_name_map": {
+          "目标": "target",
+          "控制类型": "control_type",
+          "持续时间": "duration"
+        },
+        "params": {
+          "target": {
+            "type": "enum",
+            "options_map": {
+              "1": "目标",
+              "2": "范围目标"
+            }
+          },
+          "control_type": {
+            "type": "enum",
+            "options_map": {
+              "1": "眩晕",
+              "2": "沉默",
+              "3": "禁疗",
+              "4": "嘲讽",
+              "5": "冰冻"
+            }
+          },
+          "duration": {
+            "type": "number",
+            "default": 2
+          }
+        }
+      },
+      "AddShield": {
+        "action_type": 2006,
+        "displayName": "添加护盾",
+        "outputs": [
+          {
+            "key": "shield_value",
+            "type": "number"
+          },
+          {
+            "key": "shield_id",
+            "type": "int"
+          },
+          {
+            "key": "target_uuid",
+            "type": "string"
+          },
+          {
+            "key": "result",
+            "type": "number"
+          }
+        ],
+        "param_name_map": {
+          "目标": "target",
+          "护盾值": "value",
+          "持续时间": "duration"
+        },
+        "params": {
+          "target": {
+            "type": "enum",
+            "default": 1,
+            "options_map": {
+              "1": "自己",
+              "2": "目标"
+            }
+          },
+          "value": {
+            "type": "number",
+            "default": 500
+          },
+          "duration": {
+            "type": "int",
+            "default": 5000
+          }
+        }
+      },
+      "ModifyAttribute": {
+        "action_type": 2007,
+        "displayName": "修改属性",
+        "outputs": [
+          {
+            "key": "attribute",
+            "type": "string"
+          },
+          {
+            "key": "change_value",
+            "type": "number"
+          },
+          {
+            "key": "target_uuid",
+            "type": "string"
+          },
+          {
+            "key": "result",
+            "type": "number"
+          }
+        ],
+        "param_name_map": {
+          "目标": "target",
+          "属性": "attribute",
+          "数值": "value"
+        },
+        "params": {
+          "target": {
+            "type": "enum",
+            "default": 1,
+            "options_map": {
+              "1": "自己",
+              "2": "目标"
+            }
+          },
+          "attribute": {
+            "type": "string",
+            "default": "atk"
+          },
+          "value": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      },
+      "ModifyResource": {
+        "action_type": 2008,
+        "displayName": "修改资源",
+        "outputs": [
+          {
+            "key": "resource_type",
+            "type": "int"
+          },
+          {
+            "key": "change_value",
+            "type": "number"
+          },
+          {
+            "key": "current_value",
+            "type": "number"
+          },
+          {
+            "key": "target_uuid",
+            "type": "string"
+          }
+        ],
+        "param_name_map": {
+          "目标": "target",
+          "资源": "resource",
+          "变化值": "value"
+        },
+        "params": {
+          "target": {
+            "type": "enum",
+            "default": 1,
+            "options_map": {
+              "1": "自己",
+              "2": "目标"
+            }
+          },
+          "resource": {
+            "type": "enum",
+            "default": 3,
+            "options_map": {
+              "1": "HP",
+              "2": "MP",
+              "3": "怒气",
+              "4": "能量"
+            }
+          },
+          "value": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      },
+      "TriggerSkill": {
+        "action_type": 2009,
+        "displayName": "触发技能",
+        "outputs": [
+          {
+            "key": "skill_id",
+            "type": "int"
+          },
+          {
+            "key": "skill_cast",
+            "type": "bool"
+          },
+          {
+            "key": "target_uuid",
+            "type": "string"
+          }
+        ],
+        "param_name_map": {
+          "技能ID": "skill_id",
+          "目标": "target"
+        },
+        "params": {
+          "skill_id": {
+            "type": "int",
+            "required": true,
+            "default": 0
+          },
+          "target": {
+            "type": "enum",
+            "default": 1,
+            "options_map": {
+              "1": "当前目标",
+              "2": "随机目标"
+            }
+          }
+        }
+      },
+      "Summon": {
+        "action_type": 2010,
+        "displayName": "召唤单位",
+        "outputs": [
+          {
+            "key": "entity_uuid",
+            "type": "string"
+          },
+          {
+            "key": "unit_id",
+            "type": "int"
+          },
+          {
+            "key": "duration",
+            "type": "int"
+          }
+        ],
+        "param_name_map": {
+          "单位ID": "unit_id",
+          "持续时间": "duration"
+        },
+        "params": {
+          "unit_id": {
+            "type": "int",
+            "required": true,
+            "default": 0
+          },
+          "duration": {
+            "type": "int",
+            "default": 30000
+          }
+        }
+      },
+      "Move": {
+        "action_type": 2011,
+        "displayName": "位移",
+        "outputs": [
+          {
+            "key": "move_success",
+            "type": "bool"
+          },
+          {
+            "key": "distance",
+            "type": "number"
+          },
+          {
+            "key": "target_uuid",
+            "type": "string"
+          }
+        ],
+        "param_name_map": {
+          "目标": "target",
+          "类型": "move_type",
+          "距离": "distance"
+        },
+        "params": {
+          "target": {
+            "type": "enum",
+            "default": 1,
+            "options_map": {
+              "1": "自己",
+              "2": "目标"
+            }
+          },
+          "move_type": {
+            "type": "enum",
+            "options_map": {
+              "1": "击退",
+              "2": "拉近",
+              "3": "瞬移"
+            }
+          },
+          "distance": {
+            "type": "number",
+            "default": 3
+          }
+        }
+      },
+      "Revive": {
+        "action_type": 2012,
+        "displayName": "复活",
+        "outputs": [
+          {
+            "key": "revive_success",
+            "type": "bool"
+          },
+          {
+            "key": "hp_value",
+            "type": "number"
+          },
+          {
+            "key": "target_uuid",
+            "type": "string"
+          }
+        ],
+        "param_name_map": {
+          "目标": "target",
+          "生命比例": "hp_percent"
+        },
+        "params": {
+          "target": {
+            "type": "enum",
+            "default": 1,
+            "options_map": {
+              "1": "自己",
+              "2": "目标"
+            }
+          },
+          "hp_percent": {
+            "type": "number",
+            "default": 0.3
+          }
+        }
+      }
+    },
+    "ValueNode": {
+      "Constant": {
+        "action_type": 7000,
+        "displayName": "常量值",
+        "outputs": [
+          {
+            "key": "result",
+            "type": "number",
+            "default": 0
+          }
+        ],
+        "param_name_map": {
+          "值": "value"
+        },
+        "params": {
+          "value": {
+            "type": "number",
+            "required": true,
+            "default": 0
+          }
+        }
+      },
+      "EntityAttr": {
+        "action_type": 7010,
+        "displayName": "读取实体属性",
+        "outputs": [
+          {
+            "key": "result",
+            "type": "number"
+          },
+          {
+            "key": "entity_uuid",
+            "type": "string"
+          }
+        ],
+        "param_name_map": {
+          "实体": "entity",
+          "属性": "attribute"
+        },
+        "params": {
+          "entity": {
+            "type": "enum",
+            "default": 0,
+            "options_map": {
+              "0": "施法者",
+              "1": "目标"
+            }
+          },
+          "attribute": {
+            "type": "string",
+            "default": "atk",
+            "placeholder": "实体属性或运行时字段：atk/hp/max_hp/tick_count/step_index/skill_id"
+          }
+        }
+      },
+      "ConfigAttr": {
+        "action_type": 7020,
+        "displayName": "读取配置属性",
+        "outputs": [
+          {
+            "key": "result",
+            "type": "number"
+          }
+        ],
+        "param_name_map": {
+          "配置表": "table",
+          "行": "row",
+          "字段": "field"
+        },
+        "params": {
+          "table": {
+            "type": "string",
+            "default": "SkillParam"
+          },
+          "row": {
+            "type": "string",
+            "default": ""
+          },
+          "field": {
+            "type": "string",
+            "default": ""
+          }
+        }
+      },
+      "Random": {
+        "action_type": 7030,
+        "displayName": "随机数",
+        "outputs": [
+          {
+            "key": "result",
+            "type": "number"
+          }
+        ],
+        "param_name_map": {
+          "最小值": "min",
+          "最大值": "max"
+        },
+        "params": {
+          "min": {
+            "type": "number",
+            "default": 0
+          },
+          "max": {
+            "type": "number",
+            "default": 100
+          }
+        }
+      }
+    },
+    "Math": {
+      "Add": {
+        "action_type": 7100,
+        "displayName": "加法",
+        "outputs": [
+          {
+            "key": "result",
+            "type": "number"
+          }
+        ],
+        "params": {
+          "a": {
+            "type": "number",
+            "default": 0
+          },
+          "b": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      },
+      "Sub": {
+        "action_type": 7101,
+        "displayName": "减法",
+        "outputs": [
+          {
+            "key": "result",
+            "type": "number"
+          }
+        ],
+        "params": {
+          "a": {
+            "type": "number"
+          },
+          "b": {
+            "type": "number"
+          }
+        }
+      },
+      "Mul": {
+        "action_type": 7102,
+        "displayName": "乘法",
+        "outputs": [
+          {
+            "key": "result",
+            "type": "number"
+          }
+        ],
+        "params": {
+          "a": {
+            "type": "number"
+          },
+          "b": {
+            "type": "number"
+          }
+        }
+      },
+      "Div": {
+        "action_type": 7103,
+        "displayName": "除法",
+        "outputs": [
+          {
+            "key": "result",
+            "type": "number"
+          }
+        ],
+        "params": {
+          "a": {
+            "type": "number"
+          },
+          "b": {
+            "type": "number"
+          }
+        }
+      },
+      "Clamp": {
+        "action_type": 7104,
+        "displayName": "限制范围",
+        "outputs": [
+          {
+            "key": "result",
+            "type": "number"
+          }
+        ],
+        "params": {
+          "value": {
+            "type": "number"
+          },
+          "min": {
+            "type": "number"
+          },
+          "max": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "Branch": {
+      "If": {
+        "action_type": 8000,
+        "displayName": "条件分支",
+        "outputs": [
+          {
+            "key": "true",
+            "type": "flow"
+          },
+          {
+            "key": "false",
+            "type": "flow"
+          }
+        ],
+        "param_name_map": {
+          "条件": "condition"
+        },
+        "params": {
+          "condition": {
+            "type": "bool",
+            "default": false
+          }
+        }
+      },
+      "Sequence": {
+        "action_type": 8001,
+        "displayName": "顺序执行",
+        "outputs": [
+          {
+            "key": "completed",
+            "type": "bool"
+          }
+        ],
+        "params": {
+          "count": {
+            "type": "int",
+            "default": 2
+          }
+        }
+      }
+    },
+    "VFX Point": {
+      "PlayEffect": {
+        "action_type": 9000,
+        "displayName": "播放特效",
+        "outputs": [
+          {
+            "key": "played",
+            "type": "bool"
+          }
+        ],
+        "param_name_map": {
+          "特效ID": "effect_id",
+          "挂点": "point"
+        },
+        "params": {
+          "effect_id": {
+            "type": "int",
+            "default": 0
+          },
+          "point": {
+            "type": "enum",
+            "options_map": {
+              "1": "自身",
+              "2": "目标",
+              "3": "位置"
+            }
+          }
+        }
+      },
+      "PlaySound": {
+        "action_type": 9001,
+        "displayName": "播放音效",
+        "outputs": [
+          {
+            "key": "played",
+            "type": "bool"
+          }
+        ],
+        "params": {
+          "sound_id": {
+            "type": "int",
+            "default": 0
+          }
+        }
+      },
+      "PlayAnimation": {
+        "action_type": 9002,
+        "displayName": "播放动画",
+        "outputs": [
+          {
+            "key": "played",
+            "type": "bool"
+          }
+        ],
+        "params": {
+          "animation_id": {
+            "type": "int",
+            "default": 0
+          }
+        }
+      }
+    }
+  }
+}

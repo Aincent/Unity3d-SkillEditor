@@ -1,0 +1,172 @@
+.skill-graph-view {
+    background-color: rgb(31, 36, 49);
+}
+
+.skill-node-clamped {
+    max-width: 300px;
+    overflow: hidden;
+}
+
+.skill-node-clamped #mainContainer {
+    overflow: hidden;
+}
+
+.skill-node-clamped #inputContainer,
+.skill-node-clamped #outputContainer {
+    display: none;
+}
+
+.skill-node-body {
+    flex-direction: column;
+    width: 100%;
+}
+
+.skill-node-row {
+    flex-direction: row;
+    align-items: center;
+    min-height: 24px;
+    height: 24px;
+    width: 100%;
+    overflow: visible;
+}
+
+.skill-node-row-middle {
+    flex-direction: row;
+    align-items: center;
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.skill-node-left-slot,
+.skill-node-right-slot {
+    width: 28px;
+    min-width: 28px;
+    max-width: 28px;
+    flex-shrink: 0;
+    align-items: center;
+    overflow: visible;
+}
+
+.skill-node-left-slot {
+    justify-content: flex-start;
+}
+
+.skill-node-right-slot {
+    justify-content: flex-end;
+}
+
+.skill-node-connector-port {
+    height: 24px;
+    min-height: 24px;
+    max-height: 24px;
+    padding-left: 0;
+    padding-right: 0;
+    margin-left: 0;
+    margin-right: 0;
+    flex-shrink: 0;
+    flex-grow: 0;
+    overflow: visible;
+    align-items: center;
+}
+
+/* 不覆盖 #connector 默认 8x8 尺寸，保证 GetGlobalCenter 与视觉圆心一致 */
+.skill-node-connector-port > #type {
+    display: none;
+    width: 0;
+    min-width: 0;
+    max-width: 0;
+    height: 0;
+    margin-left: 0;
+    margin-right: 0;
+    padding-left: 0;
+    padding-right: 0;
+}
+
+/* 未连线时 cap 透明；连线后 Port.UpdateCapColor 会内联设置 portColor */
+.skill-node-connector-port > #connector > #cap {
+    background-color: transparent;
+}
+
+.skill-node-error #mainContainer {
+    border-left-width: 3px;
+    border-left-color: rgb(239, 68, 68);
+    border-right-width: 3px;
+    border-right-color: rgb(239, 68, 68);
+}
+
+.skill-node-warning #mainContainer {
+    border-left-width: 3px;
+    border-left-color: rgb(245, 158, 11);
+}
+
+.skill-exec-edge #edgeControl {
+    --edge-width: 2;
+}
+
+.skill-data-edge #edgeControl {
+    --edge-width: 2;
+}
+
+.skill-data-edge-label {
+    -unity-font-style: bold;
+}
+
+.skill-node-param-label {
+    font-size: 11px;
+    color: rgb(148, 163, 184);
+    min-width: 64px;
+    max-width: 96px;
+    margin-right: 2px;
+    flex-shrink: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.skill-node-inline-field {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    max-width: 96px;
+    overflow: hidden;
+}
+
+.skill-node-linked-label {
+    font-size: 11px;
+    color: rgb(125, 211, 252);
+    -unity-font-style: italic;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+}
+
+.skill-node-title-bar {
+    flex-direction: row;
+    align-items: center;
+    min-height: 28px;
+    overflow: visible;
+}
+
+.skill-node-title-bar .skill-node-left-slot,
+.skill-node-title-bar .skill-node-right-slot {
+    height: 28px;
+}
+
+.skill-node-title-bar .skill-node-connector-port {
+    height: 28px;
+    min-height: 28px;
+    max-height: 28px;
+}
+
+.skill-top-exec-row {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding-left: 8px;
+    padding-right: 8px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+}
