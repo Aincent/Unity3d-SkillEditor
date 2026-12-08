@@ -10,7 +10,8 @@
 
 ```
 Assets/Editor/SkillEditor/
-├── Config/action_catalog.json
+├── Config/action_catalog.json     # 编辑器显示信息
+├── Config/skill_graph_nodes.json  # 服务端导出的节点契约（不要手改）
 ├── DATA_FLOW.md                  # 数据流详细分析（Exec/Data、cache、校验）
 ├── Data/                         # 数据模型、序列化、校验、模拟
 ├── Excel/                        # skill_queue 读写（不变）
@@ -37,7 +38,7 @@ Assets/Editor/SkillEditor/
 | 缩放 | 滚轮 |
 | 添加节点 | 左侧 Palette 点击/拖拽 / 画布右键或双击 Create Node / 从引脚拖空线弹出过滤搜索 |
 | 引脚显示 | 选中节点显示全部；未选中仅显示已连线端点；拖线时显示相关引脚 |
-| Exec 引脚 | **标题栏**左右（UE 风格） |
+| Exec 引脚 | **标题栏**左右（UE 风格）；触发器没有入口；条件分支有 true / false、循环有 body / done 两个出口 |
 | Return 引脚 | 标题栏右侧、Exec Out 左侧；**仅 1 个**主输出（类型色） |
 | 次要 out 字段 | 选中 **Data 边** → 右侧 Inspector 下拉选择 |
 | Data 连线 | Return 引脚 → 目标 param 左侧 in |
@@ -57,23 +58,29 @@ Assets/Editor/SkillEditor/
 
 ## 数据流
 
-完整分析见 **[DATA_FLOW.md](./DATA_FLOW.md)**（含 action_catalog 输出配置表、数据流连线流程、校验与 combat_mgr 对齐）。
+完整说明见 **[DATA_FLOW.md](./DATA_FLOW.md)**。
 
 | 类型 | 含义 |
 |---|---|
-| **Exec 边** | 执行顺序；纯计算节点也必须在 Exec 链上 |
-| **Data 边** | 已执行节点的 `cache[out]` → 下游 `params[in]`；**out 必填** |
+| **Exec 边** | 执行顺序。效果节点、写变量、循环必须接在 Exec 链上 |
+| **Data 边** | 上游输出 `out` → 下游输入 `in`；**out 必填** |
 
-- 数据源必须在 Exec 顺序上 **先于** 消费者执行
-- Return 引脚默认 `outputs[].default:true`；次要 out 在 **Data 边 Inspector** 选择
-- `7010 EntityAttr` 可读运行时字段 `tick_count` / `step_index` / `skill_id`（buff 周期图）
-- `1100 Compare` / `8000 If`：`result=false` 阻断下游 Exec
-- **actionType 以 `Config/action_catalog.json` 为准**；不在 catalog 中的 type 会 Validate 报错
-- 加载时仅规范化 data 边（空 `out` 补默认、合并重复边），**不**自动改写 actionType
+- 节点、端口、类型以服务端导出的 `Config/skill_graph_nodes.json` 为准（服务端 `lua tools/export_node_contract.lua`
+  重新导出后覆盖，再点 **Refresh Catalog**）；`Config/action_catalog.json` 只放显示信息（分类、枚举选项、默认值、中文标签）
+- 纯计算节点（常量 / 取值 / 数学 / 逻辑 / 选目标 / 列表 / 读变量）可以**不接 Exec、只连 Data 边**，用到时按需计算
+- 端口类型：`number` / `bool` / `string` / `entity` / `entity_list` / `any`；实体要连到 `target_uuid`，不能连 `target` / `entity`（那是枚举）
+- 8002 循环有 `body` / `done` 两个 Exec 出口；循环体只能从 `done` 离开
+- 8000 条件分支有 `true` / `false` 两个 Exec 出口（if / else）；其余条件节点为假时只拦下下游
+- 表现节点 9000–9002 必须接在 Exec 链上；触发器只列本事件有值的输出，其余入口字段用 7044 取
+- Return 引脚默认对应默认出口；类型不符时自动换成类型相符的输出，其他输出在 **Data 边 Inspector** 选
+- 带 `*` 的参数必填（连线或填值）；不常用的参数（`target_uuid` / `targets` / `select` / `join` …）选中节点后才显示
+- **Validate** 规则与服务端 `graph_compiler.lua` 一致
+- **Export Case**：导出服务端技能图用例（Lua），用 `lua tools/run_graph_cases.lua` 拿真实的逐节点执行记录；**Run** 只是本地粗略模拟
 
 ## 数据落地
 
-与 Python 版一致：`skill_queue` 页签 `id/desc/nodes/exec/data` 紧凑 JSON。  
+`skill_queue` 页签 `id/desc/nodes/exec/data` 紧凑 JSON，键名与服务端 `SkillQueue` 一致（小写 `id` / `actionType` / `params` / `from` / `to` / `port` / `in` / `out`）。  
+旧版本存的大写键（`Id` / `ActionType` / `From` …）仍能打开，再保存一次即转为小写。  
 Quick Save / Export JSON 额外保存 `layout` 节点坐标。
 
 ## 依赖

@@ -1,4 +1,5 @@
 {
+  "_comment": "编辑器显示信息（分类、参数控件、枚举选项、默认值、说明）。端口名 / 类型 / required / 输出 / 执行方式以 skill_graph_nodes.json（服务端导出）为准，加载时由 ActionCatalogLoader.ApplyContract 校正。",
   "schema": {
     "param_types": {
       "int": {},
@@ -31,6 +32,15 @@
         ],
         "default": [],
         "placeholder": "输入字符串, 多个用 | 或 , 隔开"
+      },
+      "any": {
+        "description": "任意值：数字 / true / false / JSON 对象按解析结果存，其余按字符串存"
+      },
+      "entity": {
+        "description": "单个实体（uuid），只能连线"
+      },
+      "entity_list": {
+        "description": "实体列表，只能连线；可接单个实体"
       }
     }
   },
@@ -38,284 +48,568 @@
     "Trigger": {
       "SkillStart": {
         "action_type": 100,
-        "displayName": "技能开始",
-        "outputs": [
-          {
-            "key": "trigger",
-            "type": "bool",
-            "default": true
+        "displayName": "开战",
+        "params": {
+          "chance": {
+            "type": "number",
+            "label": "概率(%)",
+            "tip": "触发概率（percent，1–100）；不配或 ≥100 必定触发且不消耗随机数，≤0 永不触发",
+            "advanced": true
           },
-          {
-            "key": "caster_uuid",
-            "type": "string"
+          "cd_ms": {
+            "type": "number",
+            "label": "冷却(ms)",
+            "tip": "内置冷却（ms）；cd_ms 与 cd_turns 都不配 = 无冷却；只配 cd_turns 时实时模式按 1000ms",
+            "advanced": true
           },
-          {
-            "key": "skill_id",
-            "type": "int"
+          "cd_turns": {
+            "type": "int",
+            "label": "冷却(回合)",
+            "tip": "回合制冷却（拥有者行动次数）；不配时按 cd_ms/1000 向上取整",
+            "advanced": true
           }
-        ]
+        }
       },
       "OnCast": {
         "action_type": 101,
-        "displayName": "技能释放触发",
-        "outputs": [
-          {
-            "key": "trigger",
-            "type": "bool",
-            "default": true
-          },
-          {
-            "key": "caster_uuid",
-            "type": "string"
-          },
-          {
-            "key": "skill_id",
-            "type": "int"
-          },
-          {
-            "key": "target_uuid",
-            "type": "string"
-          }
-        ],
-        "param_name_map": {
-          "技能ID": "skill_id"
-        },
+        "displayName": "释放技能后",
         "params": {
+          "target": {
+            "type": "enum",
+            "label": "施法者范围",
+            "options_map": {
+              "1": "只响应自己（被动拥有者）施法",
+              "0": "不限施法者"
+            },
+            "default": 1,
+            "tip": "施法者范围过滤",
+            "advanced": true
+          },
           "skill_id": {
             "type": "int",
-            "required": false,
-            "default": 0
+            "label": "技能ID",
+            "default": 0,
+            "tip": "只响应该技能 id；≤0 = 不限"
+          },
+          "exclude_basic_attack": {
+            "type": "bool",
+            "label": "排除普攻",
+            "tip": "为真时排除普通攻击（skill_kind == normal）",
+            "advanced": true
+          },
+          "exclude_attack": {
+            "type": "list_int",
+            "label": "排除技能组",
+            "tip": "排除的技能组 / 技能 id 列表（优先于 exclude_skill_group）",
+            "advanced": true
+          },
+          "exclude_skill_group": {
+            "type": "list_int",
+            "label": "排除技能组(旧)",
+            "tip": "exclude_attack 不是表时读它，含义相同",
+            "advanced": true
+          },
+          "special_skill": {
+            "type": "enum",
+            "label": "只响应指定组",
+            "options_map": {
+              "0": "不限",
+              "1": "只响应 skill_group 列表"
+            },
+            "default": 0,
+            "tip": "是否只响应 skill_group 列表里的技能组",
+            "advanced": true
+          },
+          "skill_group": {
+            "type": "list_int",
+            "label": "技能组白名单",
+            "tip": "special_skill = 1 时的白名单（技能组或技能 id）；不配 = 空表即永不触发",
+            "advanced": true
+          },
+          "chance": {
+            "type": "number",
+            "label": "概率(%)",
+            "tip": "触发概率（percent，1–100）；不配或 ≥100 必定触发且不消耗随机数，≤0 永不触发",
+            "advanced": true
+          },
+          "cd_ms": {
+            "type": "number",
+            "label": "冷却(ms)",
+            "tip": "内置冷却（ms）；cd_ms 与 cd_turns 都不配 = 无冷却；只配 cd_turns 时实时模式按 1000ms",
+            "advanced": true
+          },
+          "cd_turns": {
+            "type": "int",
+            "label": "冷却(回合)",
+            "tip": "回合制冷却（拥有者行动次数）；不配时按 cd_ms/1000 向上取整",
+            "advanced": true
           }
         }
       },
       "OnHit": {
         "action_type": 102,
-        "displayName": "命中触发",
-        "outputs": [
-          {
-            "key": "trigger",
-            "type": "bool",
-            "default": true
+        "displayName": "命中",
+        "params": {
+          "chance": {
+            "type": "number",
+            "label": "概率(%)",
+            "tip": "触发概率（percent，1–100）；不配或 ≥100 必定触发且不消耗随机数，≤0 永不触发",
+            "advanced": true
           },
-          {
-            "key": "target_uuid",
-            "type": "string"
+          "cd_ms": {
+            "type": "number",
+            "label": "冷却(ms)",
+            "tip": "内置冷却（ms）；cd_ms 与 cd_turns 都不配 = 无冷却；只配 cd_turns 时实时模式按 1000ms",
+            "advanced": true
           },
-          {
-            "key": "damage_value",
-            "type": "number"
+          "cd_turns": {
+            "type": "int",
+            "label": "冷却(回合)",
+            "tip": "回合制冷却（拥有者行动次数）；不配时按 cd_ms/1000 向上取整",
+            "advanced": true
           }
-        ]
+        }
       },
       "OnCrit": {
         "action_type": 103,
-        "displayName": "暴击触发",
-        "outputs": [
-          {
-            "key": "trigger",
-            "type": "bool",
-            "default": true
+        "displayName": "暴击",
+        "params": {
+          "chance": {
+            "type": "number",
+            "label": "概率(%)",
+            "tip": "触发概率（percent，1–100）；不配或 ≥100 必定触发且不消耗随机数，≤0 永不触发",
+            "advanced": true
           },
-          {
-            "key": "target_uuid",
-            "type": "string"
+          "cd_ms": {
+            "type": "number",
+            "label": "冷却(ms)",
+            "tip": "内置冷却（ms）；cd_ms 与 cd_turns 都不配 = 无冷却；只配 cd_turns 时实时模式按 1000ms",
+            "advanced": true
+          },
+          "cd_turns": {
+            "type": "int",
+            "label": "冷却(回合)",
+            "tip": "回合制冷却（拥有者行动次数）；不配时按 cd_ms/1000 向上取整",
+            "advanced": true
           }
-        ]
+        }
       },
       "OnDamageTaken": {
         "action_type": 104,
-        "displayName": "受到伤害触发",
-        "outputs": [
-          {
-            "key": "damage_value",
-            "type": "number"
-          },
-          {
-            "key": "attacker_uuid",
-            "type": "string"
-          },
-          {
-            "key": "damage_type",
-            "type": "int"
-          }
-        ],
-        "param_name_map": {
-          "伤害类型": "damage_type"
-        },
+        "displayName": "受击",
         "params": {
           "damage_type": {
             "type": "enum",
-            "required": false,
-            "default": 0,
+            "label": "伤害类型",
             "options_map": {
-              "0": "全部",
-              "1": "物理",
-              "2": "魔法",
-              "3": "真实"
-            }
+              "0": "不限",
+              "1": "physical 物理",
+              "2": "magic 魔法",
+              "3": "true 真实"
+            },
+            "default": 0,
+            "tip": "只响应该伤害类型；≤0 = 不限（名称取自 presentation_adapter）"
+          },
+          "chance": {
+            "type": "number",
+            "label": "概率(%)",
+            "tip": "触发概率（percent，1–100）；不配或 ≥100 必定触发且不消耗随机数，≤0 永不触发",
+            "advanced": true
+          },
+          "cd_ms": {
+            "type": "number",
+            "label": "冷却(ms)",
+            "tip": "内置冷却（ms）；cd_ms 与 cd_turns 都不配 = 无冷却；只配 cd_turns 时实时模式按 1000ms",
+            "advanced": true
+          },
+          "cd_turns": {
+            "type": "int",
+            "label": "冷却(回合)",
+            "tip": "回合制冷却（拥有者行动次数）；不配时按 cd_ms/1000 向上取整",
+            "advanced": true
           }
         }
       },
       "OnBuffAdd": {
         "action_type": 105,
-        "displayName": "获得状态触发",
-        "outputs": [
-          {
-            "key": "status_id",
-            "type": "int"
-          },
-          {
-            "key": "stack",
-            "type": "int"
-          },
-          {
-            "key": "target_uuid",
-            "type": "string"
-          }
-        ],
+        "displayName": "获得状态",
         "params": {
           "status_id": {
             "type": "int",
-            "required": false,
-            "default": 0
+            "label": "状态ID",
+            "default": 0,
+            "tip": "只响应该 buff id；≤0 = 不限"
+          },
+          "chance": {
+            "type": "number",
+            "label": "概率(%)",
+            "tip": "触发概率（percent，1–100）；不配或 ≥100 必定触发且不消耗随机数，≤0 永不触发",
+            "advanced": true
+          },
+          "cd_ms": {
+            "type": "number",
+            "label": "冷却(ms)",
+            "tip": "内置冷却（ms）；cd_ms 与 cd_turns 都不配 = 无冷却；只配 cd_turns 时实时模式按 1000ms",
+            "advanced": true
+          },
+          "cd_turns": {
+            "type": "int",
+            "label": "冷却(回合)",
+            "tip": "回合制冷却（拥有者行动次数）；不配时按 cd_ms/1000 向上取整",
+            "advanced": true
           }
         }
       },
       "OnBuffRemove": {
         "action_type": 106,
-        "displayName": "状态移除触发",
-        "outputs": [
-          {
-            "key": "status_id",
-            "type": "int"
+        "displayName": "状态移除",
+        "params": {
+          "chance": {
+            "type": "number",
+            "label": "概率(%)",
+            "tip": "触发概率（percent，1–100）；不配或 ≥100 必定触发且不消耗随机数，≤0 永不触发",
+            "advanced": true
           },
-          {
-            "key": "target_uuid",
-            "type": "string"
+          "cd_ms": {
+            "type": "number",
+            "label": "冷却(ms)",
+            "tip": "内置冷却（ms）；cd_ms 与 cd_turns 都不配 = 无冷却；只配 cd_turns 时实时模式按 1000ms",
+            "advanced": true
+          },
+          "cd_turns": {
+            "type": "int",
+            "label": "冷却(回合)",
+            "tip": "回合制冷却（拥有者行动次数）；不配时按 cd_ms/1000 向上取整",
+            "advanced": true
           }
-        ]
+        }
       },
       "OnDeath": {
         "action_type": 107,
-        "displayName": "死亡触发",
-        "outputs": [
-          {
-            "key": "dead_uuid",
-            "type": "string"
+        "displayName": "死亡",
+        "params": {
+          "chance": {
+            "type": "number",
+            "label": "概率(%)",
+            "tip": "触发概率（percent，1–100）；不配或 ≥100 必定触发且不消耗随机数，≤0 永不触发",
+            "advanced": true
           },
-          {
-            "key": "killer_uuid",
-            "type": "string"
+          "cd_ms": {
+            "type": "number",
+            "label": "冷却(ms)",
+            "tip": "内置冷却（ms）；cd_ms 与 cd_turns 都不配 = 无冷却；只配 cd_turns 时实时模式按 1000ms",
+            "advanced": true
+          },
+          "cd_turns": {
+            "type": "int",
+            "label": "冷却(回合)",
+            "tip": "回合制冷却（拥有者行动次数）；不配时按 cd_ms/1000 向上取整",
+            "advanced": true
           }
-        ]
+        }
       },
       "OnRoundEnd": {
         "action_type": 108,
-        "displayName": "回合结束触发",
-        "outputs": [
-          {
-            "key": "round_no",
-            "type": "int"
+        "displayName": "整轮结束",
+        "params": {
+          "interval_ms": {
+            "type": "number",
+            "label": "间隔(ms)",
+            "default": 1000,
+            "tip": "实时模式最小触发间隔（ms）；0 = 每帧",
+            "advanced": true
+          },
+          "interval_rounds": {
+            "type": "int",
+            "label": "间隔(轮)",
+            "default": 1,
+            "tip": "回合制最小间隔整轮数；0 = 每轮",
+            "advanced": true
+          },
+          "chance": {
+            "type": "number",
+            "label": "概率(%)",
+            "tip": "触发概率（percent，1–100）；不配或 ≥100 必定触发且不消耗随机数，≤0 永不触发",
+            "advanced": true
+          },
+          "cd_ms": {
+            "type": "number",
+            "label": "冷却(ms)",
+            "tip": "内置冷却（ms）；cd_ms 与 cd_turns 都不配 = 无冷却；只配 cd_turns 时实时模式按 1000ms",
+            "advanced": true
+          },
+          "cd_turns": {
+            "type": "int",
+            "label": "冷却(回合)",
+            "tip": "回合制冷却（拥有者行动次数）；不配时按 cd_ms/1000 向上取整",
+            "advanced": true
           }
-        ]
+        }
+      },
+      "BeforeDamageTaken": {
+        "action_type": 109,
+        "displayName": "受伤前",
+        "params": {
+          "damage_type": {
+            "type": "enum",
+            "label": "伤害类型",
+            "options_map": {
+              "0": "不限",
+              "1": "physical 物理",
+              "2": "magic 魔法",
+              "3": "true 真实"
+            },
+            "default": 0,
+            "tip": "只响应该伤害类型；≤0 = 不限（名称取自 presentation_adapter）"
+          },
+          "chance": {
+            "type": "number",
+            "label": "概率(%)",
+            "tip": "触发概率（percent，1–100）；不配或 ≥100 必定触发且不消耗随机数，≤0 永不触发",
+            "advanced": true
+          },
+          "cd_ms": {
+            "type": "number",
+            "label": "冷却(ms)",
+            "tip": "内置冷却（ms）；cd_ms 与 cd_turns 都不配 = 无冷却；只配 cd_turns 时实时模式按 1000ms",
+            "advanced": true
+          },
+          "cd_turns": {
+            "type": "int",
+            "label": "冷却(回合)",
+            "tip": "回合制冷却（拥有者行动次数）；不配时按 cd_ms/1000 向上取整",
+            "advanced": true
+          }
+        }
+      },
+      "BeforeDamageDealt": {
+        "action_type": 110,
+        "displayName": "造成伤害前",
+        "params": {
+          "damage_type": {
+            "type": "enum",
+            "label": "伤害类型",
+            "options_map": {
+              "0": "不限",
+              "1": "physical 物理",
+              "2": "magic 魔法",
+              "3": "true 真实"
+            },
+            "default": 0,
+            "tip": "只响应该伤害类型；≤0 = 不限（名称取自 presentation_adapter）"
+          },
+          "chance": {
+            "type": "number",
+            "label": "概率(%)",
+            "tip": "触发概率（percent，1–100）；不配或 ≥100 必定触发且不消耗随机数，≤0 永不触发",
+            "advanced": true
+          },
+          "cd_ms": {
+            "type": "number",
+            "label": "冷却(ms)",
+            "tip": "内置冷却（ms）；cd_ms 与 cd_turns 都不配 = 无冷却；只配 cd_turns 时实时模式按 1000ms",
+            "advanced": true
+          },
+          "cd_turns": {
+            "type": "int",
+            "label": "冷却(回合)",
+            "tip": "回合制冷却（拥有者行动次数）；不配时按 cd_ms/1000 向上取整",
+            "advanced": true
+          }
+        }
+      },
+      "TurnStart": {
+        "action_type": 111,
+        "displayName": "单位回合开始",
+        "params": {
+          "chance": {
+            "type": "number",
+            "label": "概率(%)",
+            "tip": "触发概率（percent，1–100）；不配或 ≥100 必定触发且不消耗随机数，≤0 永不触发",
+            "advanced": true
+          },
+          "cd_ms": {
+            "type": "number",
+            "label": "冷却(ms)",
+            "tip": "内置冷却（ms）；cd_ms 与 cd_turns 都不配 = 无冷却；只配 cd_turns 时实时模式按 1000ms",
+            "advanced": true
+          },
+          "cd_turns": {
+            "type": "int",
+            "label": "冷却(回合)",
+            "tip": "回合制冷却（拥有者行动次数）；不配时按 cd_ms/1000 向上取整",
+            "advanced": true
+          }
+        }
+      },
+      "TurnEnd": {
+        "action_type": 112,
+        "displayName": "单位回合结束",
+        "params": {
+          "chance": {
+            "type": "number",
+            "label": "概率(%)",
+            "tip": "触发概率（percent，1–100）；不配或 ≥100 必定触发且不消耗随机数，≤0 永不触发",
+            "advanced": true
+          },
+          "cd_ms": {
+            "type": "number",
+            "label": "冷却(ms)",
+            "tip": "内置冷却（ms）；cd_ms 与 cd_turns 都不配 = 无冷却；只配 cd_turns 时实时模式按 1000ms",
+            "advanced": true
+          },
+          "cd_turns": {
+            "type": "int",
+            "label": "冷却(回合)",
+            "tip": "回合制冷却（拥有者行动次数）；不配时按 cd_ms/1000 向上取整",
+            "advanced": true
+          }
+        }
+      },
+      "OnKill": {
+        "action_type": 113,
+        "displayName": "击杀",
+        "params": {
+          "chance": {
+            "type": "number",
+            "label": "概率(%)",
+            "tip": "触发概率（percent，1–100）；不配或 ≥100 必定触发且不消耗随机数，≤0 永不触发",
+            "advanced": true
+          },
+          "cd_ms": {
+            "type": "number",
+            "label": "冷却(ms)",
+            "tip": "内置冷却（ms）；cd_ms 与 cd_turns 都不配 = 无冷却；只配 cd_turns 时实时模式按 1000ms",
+            "advanced": true
+          },
+          "cd_turns": {
+            "type": "int",
+            "label": "冷却(回合)",
+            "tip": "回合制冷却（拥有者行动次数）；不配时按 cd_ms/1000 向上取整",
+            "advanced": true
+          }
+        }
       }
     },
     "Condition": {
       "Compare": {
         "action_type": 1100,
         "displayName": "数值比较",
-        "outputs": [
-          {
-            "key": "result",
-            "type": "bool",
-            "default": false
-          }
-        ],
-        "param_name_map": {
-          "A": "a",
-          "操作": "op",
-          "B": "b"
-        },
         "params": {
           "a": {
             "type": "number",
-            "required": true,
-            "default": 0
-          },
-          "op": {
-            "type": "enum",
-            "required": true,
-            "options_map": {
-              "0": "==",
-              "1": "!=",
-              "2": "<",
-              "3": "<=",
-              "4": ">",
-              "5": ">="
-            }
+            "label": "A",
+            "default": 0,
+            "tip": "左值"
           },
           "b": {
             "type": "number",
-            "required": true,
-            "default": 0
+            "label": "B",
+            "default": 0,
+            "tip": "右值"
+          },
+          "op": {
+            "type": "enum",
+            "label": "操作",
+            "options_map": {
+              "0": "等于 ==",
+              "1": "不等于 ~=",
+              "2": "小于 <",
+              "3": "小于等于 <=",
+              "4": "大于 >",
+              "5": "大于等于 >=（其他数字也按 >=）"
+            },
+            "default": 0,
+            "tip": "比较运算符，按 tonumber 读取；非数字（如字符串 \">=\"）一律当 0 即等于"
+          },
+          "join": {
+            "type": "enum",
+            "label": "汇合方式",
+            "static": true,
+            "advanced": true,
+            "options_map": {
+              "": "any（默认）",
+              "all": "all"
+            },
+            "tip": "多条 exec 上游汇合：any = 任一上游到达即执行；all = 所有上游都到达才执行"
           }
         }
       },
       "HasStatus": {
         "action_type": 1101,
         "displayName": "是否拥有状态",
-        "outputs": [
-          {
-            "key": "result",
-            "type": "bool",
-            "default": false
-          }
-        ],
-        "param_name_map": {
-          "目标": "target",
-          "状态ID": "status_id"
-        },
         "params": {
           "target": {
             "type": "enum",
+            "label": "目标",
             "options_map": {
-              "0": "自己",
+              "0": "自己（施法者）",
               "1": "目标"
             },
-            "default": 0
+            "default": 0,
+            "tip": "作用对象；多目标(targets/select)或连了 target_uuid 时按引擎规则覆盖"
           },
           "status_id": {
             "type": "int",
-            "required": true,
-            "default": 0
+            "label": "状态ID",
+            "default": 0,
+            "tip": "要检查的 buff id；≤0 时结果恒为 false"
+          },
+          "target_uuid": {
+            "type": "entity",
+            "label": "目标实体",
+            "advanced": true,
+            "tip": "连了线时，本节点的「目标」换成这个实体（常接 7300.first、8002.item、7044/触发器的 caster / target / event_source）；找不到实体时节点不执行并拦下下游"
+          },
+          "join": {
+            "type": "enum",
+            "label": "汇合方式",
+            "static": true,
+            "advanced": true,
+            "options_map": {
+              "": "any（默认）",
+              "all": "all"
+            },
+            "tip": "多条 exec 上游汇合：any = 任一上游到达即执行；all = 所有上游都到达才执行"
           }
         }
       },
       "HpPercent": {
         "action_type": 1102,
         "displayName": "生命比例判断",
-        "outputs": [
-          {
-            "key": "result",
-            "type": "bool",
-            "default": false
-          }
-        ],
-        "param_name_map": {
-          "目标": "target",
-          "比例": "percent"
-        },
         "params": {
           "target": {
             "type": "enum",
+            "label": "目标",
             "options_map": {
-              "0": "自己",
+              "0": "自己（施法者）",
               "1": "目标"
-            }
+            },
+            "default": 0,
+            "tip": "作用对象；多目标(targets/select)或连了 target_uuid 时按引擎规则覆盖"
           },
           "percent": {
             "type": "number",
-            "default": 0.5
+            "label": "比例",
+            "default": 0.5,
+            "tip": "阈值：血量比例 ≤ 该值为真；>1 时按 percent 处理（除以 100），≤1 按小数"
+          },
+          "target_uuid": {
+            "type": "entity",
+            "label": "目标实体",
+            "advanced": true,
+            "tip": "连了线时，本节点的「目标」换成这个实体（常接 7300.first、8002.item、7044/触发器的 caster / target / event_source）；找不到实体时节点不执行并拦下下游"
+          },
+          "join": {
+            "type": "enum",
+            "label": "汇合方式",
+            "static": true,
+            "advanced": true,
+            "options_map": {
+              "": "any（默认）",
+              "all": "all"
+            },
+            "tip": "多条 exec 上游汇合：any = 任一上游到达即执行；all = 所有上游都到达才执行"
           }
         }
       }
@@ -324,452 +618,632 @@
       "Damage": {
         "action_type": 2001,
         "displayName": "造成伤害",
-        "outputs": [
-          {
-            "key": "damage_value",
-            "type": "number"
-          },
-          {
-            "key": "critical",
-            "type": "bool"
-          },
-          {
-            "key": "target_uuid",
-            "type": "string"
-          },
-          {
-            "key": "killed",
-            "type": "bool"
-          },
-          {
-            "key": "result",
-            "type": "number"
-          }
-        ],
-        "param_name_map": {
-          "目标": "target",
-          "伤害类型": "damage_type",
-          "伤害值": "value",
-          "允许暴击": "can_crit"
-        },
         "params": {
           "target": {
             "type": "enum",
-            "required": true,
-            "default": 1,
+            "label": "目标",
             "options_map": {
               "1": "目标",
-              "2": "自己",
-              "3": "范围目标"
-            }
-          },
-          "damage_type": {
-            "type": "enum",
-            "required": true,
+              "2": "自己（施法者）"
+            },
             "default": 1,
-            "options_map": {
-              "1": "物理",
-              "2": "魔法",
-              "3": "真实"
-            }
+            "tip": "作用对象；多目标(targets/select)或连了 target_uuid 时按引擎规则覆盖"
           },
           "value": {
             "type": "number",
-            "required": true,
-            "default": 100
+            "label": "伤害值",
+            "default": 100,
+            "tip": "基础伤害（向下取整）；≤0 不造成伤害"
           },
           "can_crit": {
             "type": "bool",
-            "required": false,
-            "default": true
+            "label": "允许暴击",
+            "default": true,
+            "tip": "是否可暴击；仅显式 false 关闭"
+          },
+          "damage_type": {
+            "type": "enum",
+            "label": "伤害类型",
+            "options_map": {
+              "1": "physical 物理",
+              "2": "magic 魔法",
+              "3": "true 真实"
+            },
+            "default": 1,
+            "tip": "伤害类型（名称取自 presentation_adapter，未知值表现层按 physical）"
+          },
+          "target_uuid": {
+            "type": "entity",
+            "label": "目标实体",
+            "advanced": true,
+            "tip": "连了线时，本节点的「目标」换成这个实体（常接 7300.first、8002.item、7044/触发器的 caster / target / event_source）；找不到实体时节点不执行并拦下下游"
+          },
+          "targets": {
+            "type": "entity_list",
+            "label": "目标列表",
+            "advanced": true,
+            "tip": "对列表里每个目标各执行一次（优先级高于 select 与 target_uuid）；可接单个实体"
+          },
+          "select": {
+            "type": "any",
+            "label": "选目标规则",
+            "advanced": true,
+            "tip": "内联选目标规则（JSON），如 {\"camp\":\"enemy\",\"sort\":\"hp_low\",\"max_count\":2}；字段同 7300 选目标"
+          },
+          "include_dead": {
+            "type": "bool",
+            "label": "含阵亡",
+            "advanced": true,
+            "tip": "targets 模式下保留已阵亡目标"
+          },
+          "join": {
+            "type": "enum",
+            "label": "汇合方式",
+            "static": true,
+            "advanced": true,
+            "options_map": {
+              "": "any（默认）",
+              "all": "all"
+            },
+            "tip": "多条 exec 上游汇合：any = 任一上游到达即执行；all = 所有上游都到达才执行"
           }
         }
       },
       "ApplyHeal": {
         "action_type": 2002,
         "displayName": "治疗",
-        "outputs": [
-          {
-            "key": "heal_value",
-            "type": "number"
-          },
-          {
-            "key": "target_uuid",
-            "type": "string"
-          },
-          {
-            "key": "over_heal",
-            "type": "number"
-          },
-          {
-            "key": "result",
-            "type": "number"
-          }
-        ],
-        "param_name_map": {
-          "目标": "target",
-          "治疗量": "value"
-        },
         "params": {
           "target": {
             "type": "enum",
-            "default": 1,
+            "label": "目标",
             "options_map": {
-              "1": "自己",
+              "1": "自己（施法者）",
               "2": "目标",
-              "3": "队伍"
-            }
+              "3": "目标（同 2）"
+            },
+            "default": 1,
+            "tip": "作用对象；多目标(targets/select)或连了 target_uuid 时按引擎规则覆盖"
           },
           "value": {
             "type": "number",
-            "default": 100
+            "label": "治疗量",
+            "default": 100,
+            "tip": "治疗量（向下取整）；≤0 不治疗"
+          },
+          "target_uuid": {
+            "type": "entity",
+            "label": "目标实体",
+            "advanced": true,
+            "tip": "连了线时，本节点的「目标」换成这个实体（常接 7300.first、8002.item、7044/触发器的 caster / target / event_source）；找不到实体时节点不执行并拦下下游"
+          },
+          "targets": {
+            "type": "entity_list",
+            "label": "目标列表",
+            "advanced": true,
+            "tip": "对列表里每个目标各执行一次（优先级高于 select 与 target_uuid）；可接单个实体"
+          },
+          "select": {
+            "type": "any",
+            "label": "选目标规则",
+            "advanced": true,
+            "tip": "内联选目标规则（JSON），如 {\"camp\":\"enemy\",\"sort\":\"hp_low\",\"max_count\":2}；字段同 7300 选目标"
+          },
+          "include_dead": {
+            "type": "bool",
+            "label": "含阵亡",
+            "advanced": true,
+            "tip": "targets 模式下保留已阵亡目标"
+          },
+          "join": {
+            "type": "enum",
+            "label": "汇合方式",
+            "static": true,
+            "advanced": true,
+            "options_map": {
+              "": "any（默认）",
+              "all": "all"
+            },
+            "tip": "多条 exec 上游汇合：any = 任一上游到达即执行；all = 所有上游都到达才执行"
           }
         }
       },
       "AddStatus": {
         "action_type": 2003,
-        "displayName": "添加状态(Buff/Debuff)",
-        "outputs": [
-          {
-            "key": "status_applied",
-            "type": "bool"
-          },
-          {
-            "key": "status_id",
-            "type": "int"
-          },
-          {
-            "key": "stack",
-            "type": "int"
-          },
-          {
-            "key": "duration",
-            "type": "int"
-          },
-          {
-            "key": "target_uuid",
-            "type": "string"
-          },
-          {
-            "key": "result",
-            "type": "number"
-          }
-        ],
-        "param_name_map": {
-          "目标": "target",
-          "状态ID": "status_id",
-          "层数": "stack",
-          "持续时间": "duration",
-          "概率": "chance"
-        },
+        "displayName": "添加状态",
         "params": {
           "target": {
             "type": "enum",
-            "default": 1,
+            "label": "目标",
             "options_map": {
               "1": "目标",
-              "2": "自己"
-            }
+              "2": "自己（施法者）"
+            },
+            "default": 1,
+            "tip": "作用对象；多目标(targets/select)或连了 target_uuid 时按引擎规则覆盖"
           },
           "status_id": {
             "type": "int",
-            "required": true,
-            "default": 0
+            "label": "状态ID",
+            "default": 0,
+            "tip": "buff id（SkillQueue 的 id）；≤0 不添加"
           },
           "stack": {
             "type": "int",
-            "default": 1
-          },
-          "duration": {
-            "type": "int",
-            "default": 0
+            "label": "层数",
+            "default": 1,
+            "tip": "层数"
           },
           "chance": {
             "type": "number",
-            "default": 100
+            "label": "概率(%)",
+            "default": 100,
+            "tip": "命中率（percent）；<100 时掷 1–100 随机"
+          },
+          "duration": {
+            "type": "number",
+            "label": "持续时间(ms)",
+            "default": 0,
+            "tip": "实时时长（ms）；≤0 = 用 buff 配置默认值"
+          },
+          "duration_turns": {
+            "type": "int",
+            "label": "持续回合",
+            "tip": "回合制时长（回合数）；不配用 buff 配置",
+            "advanced": true
+          },
+          "tick_interval_ms": {
+            "type": "number",
+            "label": "跳间隔(ms)",
+            "tip": "实时跳动间隔（ms）；不配用 buff 配置",
+            "advanced": true
+          },
+          "tick_interval_turns": {
+            "type": "int",
+            "label": "跳间隔(回合)",
+            "tip": "回合制跳动间隔；不配用 buff 配置",
+            "advanced": true
+          },
+          "buff_priority": {
+            "type": "int",
+            "label": "优先级",
+            "tip": "buff 优先级（预留）；不配用 buff 配置",
+            "advanced": true
+          },
+          "target_uuid": {
+            "type": "entity",
+            "label": "目标实体",
+            "advanced": true,
+            "tip": "连了线时，本节点的「目标」换成这个实体（常接 7300.first、8002.item、7044/触发器的 caster / target / event_source）；找不到实体时节点不执行并拦下下游"
+          },
+          "targets": {
+            "type": "entity_list",
+            "label": "目标列表",
+            "advanced": true,
+            "tip": "对列表里每个目标各执行一次（优先级高于 select 与 target_uuid）；可接单个实体"
+          },
+          "select": {
+            "type": "any",
+            "label": "选目标规则",
+            "advanced": true,
+            "tip": "内联选目标规则（JSON），如 {\"camp\":\"enemy\",\"sort\":\"hp_low\",\"max_count\":2}；字段同 7300 选目标"
+          },
+          "include_dead": {
+            "type": "bool",
+            "label": "含阵亡",
+            "advanced": true,
+            "tip": "targets 模式下保留已阵亡目标"
+          },
+          "join": {
+            "type": "enum",
+            "label": "汇合方式",
+            "static": true,
+            "advanced": true,
+            "options_map": {
+              "": "any（默认）",
+              "all": "all"
+            },
+            "tip": "多条 exec 上游汇合：any = 任一上游到达即执行；all = 所有上游都到达才执行"
           }
         }
       },
       "RemoveStatus": {
         "action_type": 2004,
         "displayName": "驱散状态",
-        "outputs": [
-          {
-            "key": "removed",
-            "type": "bool"
-          },
-          {
-            "key": "removed_count",
-            "type": "int"
-          },
-          {
-            "key": "removed_status_list",
-            "type": "list_int"
-          },
-          {
-            "key": "target_uuid",
-            "type": "string"
-          }
-        ],
-        "param_name_map": {
-          "目标": "target",
-          "类型": "remove_type",
-          "数量": "count",
-          "状态ID列表": "remove_status_list"
-        },
         "params": {
           "target": {
             "type": "enum",
-            "default": 2,
+            "label": "目标",
             "options_map": {
-              "1": "自己",
+              "1": "自己（施法者）",
               "2": "目标"
-            }
-          },
-          "remove_type": {
-            "type": "enum",
-            "default": 3,
-            "options_map": {
-              "1": "Buff",
-              "2": "Debuff",
-              "3": "全部"
-            }
+            },
+            "default": 2,
+            "tip": "作用对象；多目标(targets/select)或连了 target_uuid 时按引擎规则覆盖"
           },
           "count": {
             "type": "int",
-            "default": 1
+            "label": "数量",
+            "default": 1,
+            "tip": "最多驱散几个（最小 1）"
           },
           "remove_status_list": {
             "type": "list_int",
-            "required": false
+            "label": "状态ID列表",
+            "tip": "指定要驱散的 buff id 列表；不配或空 = 从最新的 buff 起驱散 count 个"
+          },
+          "target_uuid": {
+            "type": "entity",
+            "label": "目标实体",
+            "advanced": true,
+            "tip": "连了线时，本节点的「目标」换成这个实体（常接 7300.first、8002.item、7044/触发器的 caster / target / event_source）；找不到实体时节点不执行并拦下下游"
+          },
+          "targets": {
+            "type": "entity_list",
+            "label": "目标列表",
+            "advanced": true,
+            "tip": "对列表里每个目标各执行一次（优先级高于 select 与 target_uuid）；可接单个实体"
+          },
+          "select": {
+            "type": "any",
+            "label": "选目标规则",
+            "advanced": true,
+            "tip": "内联选目标规则（JSON），如 {\"camp\":\"enemy\",\"sort\":\"hp_low\",\"max_count\":2}；字段同 7300 选目标"
+          },
+          "include_dead": {
+            "type": "bool",
+            "label": "含阵亡",
+            "advanced": true,
+            "tip": "targets 模式下保留已阵亡目标"
+          },
+          "join": {
+            "type": "enum",
+            "label": "汇合方式",
+            "static": true,
+            "advanced": true,
+            "options_map": {
+              "": "any（默认）",
+              "all": "all"
+            },
+            "tip": "多条 exec 上游汇合：any = 任一上游到达即执行；all = 所有上游都到达才执行"
           }
         }
       },
       "Control": {
         "action_type": 2005,
         "displayName": "施加控制",
-        "outputs": [
-          {
-            "key": "control_applied",
-            "type": "bool"
-          },
-          {
-            "key": "control_type",
-            "type": "int"
-          },
-          {
-            "key": "duration",
-            "type": "number"
-          },
-          {
-            "key": "target_uuid",
-            "type": "string"
-          }
-        ],
-        "param_name_map": {
-          "目标": "target",
-          "控制类型": "control_type",
-          "持续时间": "duration"
-        },
         "params": {
           "target": {
             "type": "enum",
+            "label": "目标",
             "options_map": {
               "1": "目标",
-              "2": "范围目标"
-            }
+              "2": "自己（施法者）"
+            },
+            "default": 1,
+            "tip": "作用对象；多目标(targets/select)或连了 target_uuid 时按引擎规则覆盖"
           },
           "control_type": {
             "type": "enum",
+            "label": "控制类型",
             "options_map": {
               "1": "眩晕",
               "2": "沉默",
-              "3": "禁疗",
-              "4": "嘲讽",
-              "5": "冰冻"
-            }
+              "3": "嘲讽",
+              "4": "睡眠",
+              "5": "冰冻",
+              "6": "定身"
+            },
+            "default": 1,
+            "tip": "控制类型（buff id = 900000 + 类型）"
           },
           "duration": {
             "type": "number",
-            "default": 2
+            "label": "持续时间(秒)",
+            "default": 2,
+            "tip": "实时时长，单位是秒（代码乘 1000 转 ms）"
+          },
+          "duration_turns": {
+            "type": "int",
+            "label": "持续回合",
+            "tip": "回合制时长（被控单位行动次数）；不配按 duration 折算",
+            "advanced": true
+          },
+          "target_uuid": {
+            "type": "entity",
+            "label": "目标实体",
+            "advanced": true,
+            "tip": "连了线时，本节点的「目标」换成这个实体（常接 7300.first、8002.item、7044/触发器的 caster / target / event_source）；找不到实体时节点不执行并拦下下游"
+          },
+          "targets": {
+            "type": "entity_list",
+            "label": "目标列表",
+            "advanced": true,
+            "tip": "对列表里每个目标各执行一次（优先级高于 select 与 target_uuid）；可接单个实体"
+          },
+          "select": {
+            "type": "any",
+            "label": "选目标规则",
+            "advanced": true,
+            "tip": "内联选目标规则（JSON），如 {\"camp\":\"enemy\",\"sort\":\"hp_low\",\"max_count\":2}；字段同 7300 选目标"
+          },
+          "include_dead": {
+            "type": "bool",
+            "label": "含阵亡",
+            "advanced": true,
+            "tip": "targets 模式下保留已阵亡目标"
+          },
+          "join": {
+            "type": "enum",
+            "label": "汇合方式",
+            "static": true,
+            "advanced": true,
+            "options_map": {
+              "": "any（默认）",
+              "all": "all"
+            },
+            "tip": "多条 exec 上游汇合：any = 任一上游到达即执行；all = 所有上游都到达才执行"
           }
         }
       },
       "AddShield": {
         "action_type": 2006,
         "displayName": "添加护盾",
-        "outputs": [
-          {
-            "key": "shield_value",
-            "type": "number"
-          },
-          {
-            "key": "shield_id",
-            "type": "int"
-          },
-          {
-            "key": "target_uuid",
-            "type": "string"
-          },
-          {
-            "key": "result",
-            "type": "number"
-          }
-        ],
-        "param_name_map": {
-          "目标": "target",
-          "护盾值": "value",
-          "持续时间": "duration"
-        },
         "params": {
           "target": {
             "type": "enum",
-            "default": 1,
+            "label": "目标",
             "options_map": {
-              "1": "自己",
-              "2": "目标"
-            }
+              "1": "自己（施法者）",
+              "2": "目标",
+              "3": "目标（同 2）"
+            },
+            "default": 1,
+            "tip": "作用对象；多目标(targets/select)或连了 target_uuid 时按引擎规则覆盖"
           },
           "value": {
             "type": "number",
-            "default": 500
+            "label": "护盾值",
+            "default": 500,
+            "tip": "护盾值（向下取整）；≤0 不添加"
+          },
+          "shield_id": {
+            "type": "int",
+            "label": "护盾ID",
+            "default": 1,
+            "tip": "护盾 id",
+            "advanced": true
           },
           "duration": {
-            "type": "int",
-            "default": 5000
+            "type": "number",
+            "label": "持续时间(ms)",
+            "default": 5000,
+            "tip": "持续时间（ms）；0 = 不过期；回合制 1 回合 = 1000ms"
+          },
+          "target_uuid": {
+            "type": "entity",
+            "label": "目标实体",
+            "advanced": true,
+            "tip": "连了线时，本节点的「目标」换成这个实体（常接 7300.first、8002.item、7044/触发器的 caster / target / event_source）；找不到实体时节点不执行并拦下下游"
+          },
+          "targets": {
+            "type": "entity_list",
+            "label": "目标列表",
+            "advanced": true,
+            "tip": "对列表里每个目标各执行一次（优先级高于 select 与 target_uuid）；可接单个实体"
+          },
+          "select": {
+            "type": "any",
+            "label": "选目标规则",
+            "advanced": true,
+            "tip": "内联选目标规则（JSON），如 {\"camp\":\"enemy\",\"sort\":\"hp_low\",\"max_count\":2}；字段同 7300 选目标"
+          },
+          "include_dead": {
+            "type": "bool",
+            "label": "含阵亡",
+            "advanced": true,
+            "tip": "targets 模式下保留已阵亡目标"
+          },
+          "join": {
+            "type": "enum",
+            "label": "汇合方式",
+            "static": true,
+            "advanced": true,
+            "options_map": {
+              "": "any（默认）",
+              "all": "all"
+            },
+            "tip": "多条 exec 上游汇合：any = 任一上游到达即执行；all = 所有上游都到达才执行"
           }
         }
       },
       "ModifyAttribute": {
         "action_type": 2007,
         "displayName": "修改属性",
-        "outputs": [
-          {
-            "key": "attribute",
-            "type": "string"
-          },
-          {
-            "key": "change_value",
-            "type": "number"
-          },
-          {
-            "key": "target_uuid",
-            "type": "string"
-          },
-          {
-            "key": "result",
-            "type": "number"
-          }
-        ],
-        "param_name_map": {
-          "目标": "target",
-          "属性": "attribute",
-          "数值": "value"
-        },
         "params": {
           "target": {
             "type": "enum",
-            "default": 1,
+            "label": "目标",
             "options_map": {
-              "1": "自己",
-              "2": "目标"
-            }
+              "1": "自己（施法者）",
+              "2": "目标",
+              "3": "目标（同 2）"
+            },
+            "default": 1,
+            "tip": "作用对象；多目标(targets/select)或连了 target_uuid 时按引擎规则覆盖"
           },
           "attribute": {
             "type": "string",
-            "default": "atk"
+            "label": "属性",
+            "default": "atk",
+            "tip": "实体字段名（如 atk / def / speed / crit_rate / crit_damage / damage_increase / reduce_damage）；代码不校验"
           },
           "value": {
             "type": "number",
-            "default": 0
+            "label": "数值",
+            "default": 0,
+            "tip": "增减量；0 不生效"
+          },
+          "target_uuid": {
+            "type": "entity",
+            "label": "目标实体",
+            "advanced": true,
+            "tip": "连了线时，本节点的「目标」换成这个实体（常接 7300.first、8002.item、7044/触发器的 caster / target / event_source）；找不到实体时节点不执行并拦下下游"
+          },
+          "targets": {
+            "type": "entity_list",
+            "label": "目标列表",
+            "advanced": true,
+            "tip": "对列表里每个目标各执行一次（优先级高于 select 与 target_uuid）；可接单个实体"
+          },
+          "select": {
+            "type": "any",
+            "label": "选目标规则",
+            "advanced": true,
+            "tip": "内联选目标规则（JSON），如 {\"camp\":\"enemy\",\"sort\":\"hp_low\",\"max_count\":2}；字段同 7300 选目标"
+          },
+          "include_dead": {
+            "type": "bool",
+            "label": "含阵亡",
+            "advanced": true,
+            "tip": "targets 模式下保留已阵亡目标"
+          },
+          "join": {
+            "type": "enum",
+            "label": "汇合方式",
+            "static": true,
+            "advanced": true,
+            "options_map": {
+              "": "any（默认）",
+              "all": "all"
+            },
+            "tip": "多条 exec 上游汇合：any = 任一上游到达即执行；all = 所有上游都到达才执行"
           }
         }
       },
       "ModifyResource": {
         "action_type": 2008,
         "displayName": "修改资源",
-        "outputs": [
-          {
-            "key": "resource_type",
-            "type": "int"
-          },
-          {
-            "key": "change_value",
-            "type": "number"
-          },
-          {
-            "key": "current_value",
-            "type": "number"
-          },
-          {
-            "key": "target_uuid",
-            "type": "string"
-          }
-        ],
-        "param_name_map": {
-          "目标": "target",
-          "资源": "resource",
-          "变化值": "value"
-        },
         "params": {
           "target": {
             "type": "enum",
-            "default": 1,
+            "label": "目标",
             "options_map": {
-              "1": "自己",
-              "2": "目标"
-            }
+              "1": "自己（施法者）",
+              "2": "目标",
+              "3": "目标（同 2）"
+            },
+            "default": 1,
+            "tip": "作用对象；多目标(targets/select)或连了 target_uuid 时按引擎规则覆盖"
           },
           "resource": {
             "type": "enum",
-            "default": 3,
+            "label": "资源",
             "options_map": {
-              "1": "HP",
-              "2": "MP",
-              "3": "怒气",
-              "4": "能量"
-            }
+              "1": "hp",
+              "2": "mp",
+              "3": "rage",
+              "4": "energy"
+            },
+            "default": 3,
+            "tip": "资源类型，按 tonumber 读取；未知数字或字符串落到 energy / 默认 3"
           },
           "value": {
             "type": "number",
-            "default": 0
+            "label": "变化值",
+            "default": 0,
+            "tip": "增减量（负数为扣除）；0 不生效"
+          },
+          "target_uuid": {
+            "type": "entity",
+            "label": "目标实体",
+            "advanced": true,
+            "tip": "连了线时，本节点的「目标」换成这个实体（常接 7300.first、8002.item、7044/触发器的 caster / target / event_source）；找不到实体时节点不执行并拦下下游"
+          },
+          "targets": {
+            "type": "entity_list",
+            "label": "目标列表",
+            "advanced": true,
+            "tip": "对列表里每个目标各执行一次（优先级高于 select 与 target_uuid）；可接单个实体"
+          },
+          "select": {
+            "type": "any",
+            "label": "选目标规则",
+            "advanced": true,
+            "tip": "内联选目标规则（JSON），如 {\"camp\":\"enemy\",\"sort\":\"hp_low\",\"max_count\":2}；字段同 7300 选目标"
+          },
+          "include_dead": {
+            "type": "bool",
+            "label": "含阵亡",
+            "advanced": true,
+            "tip": "targets 模式下保留已阵亡目标"
+          },
+          "join": {
+            "type": "enum",
+            "label": "汇合方式",
+            "static": true,
+            "advanced": true,
+            "options_map": {
+              "": "any（默认）",
+              "all": "all"
+            },
+            "tip": "多条 exec 上游汇合：any = 任一上游到达即执行；all = 所有上游都到达才执行"
           }
         }
       },
       "TriggerSkill": {
         "action_type": 2009,
         "displayName": "触发技能",
-        "outputs": [
-          {
-            "key": "skill_id",
-            "type": "int"
-          },
-          {
-            "key": "skill_cast",
-            "type": "bool"
-          },
-          {
-            "key": "target_uuid",
-            "type": "string"
-          }
-        ],
-        "param_name_map": {
-          "技能ID": "skill_id",
-          "目标": "target"
-        },
         "params": {
-          "skill_id": {
-            "type": "int",
-            "required": true,
-            "default": 0
-          },
           "target": {
             "type": "enum",
-            "default": 1,
+            "label": "目标",
             "options_map": {
               "1": "当前目标",
-              "2": "随机目标"
-            }
+              "2": "随机一个存活敌方"
+            },
+            "default": 1,
+            "tip": "对谁释放：2 = 随机一个存活敌方，其他值 = 当前目标"
+          },
+          "skill_id": {
+            "type": "int",
+            "label": "技能ID",
+            "default": 0,
+            "tip": "要触发的技能 id（须在施法者的普通技能 / 大招里且非被动）；≤0 不触发"
+          },
+          "target_uuid": {
+            "type": "entity",
+            "label": "目标实体",
+            "advanced": true,
+            "tip": "连了线时，本节点的「目标」换成这个实体（常接 7300.first、8002.item、7044/触发器的 caster / target / event_source）；找不到实体时节点不执行并拦下下游"
+          },
+          "targets": {
+            "type": "entity_list",
+            "label": "目标列表",
+            "advanced": true,
+            "tip": "对列表里每个目标各执行一次（优先级高于 select 与 target_uuid）；可接单个实体"
+          },
+          "select": {
+            "type": "any",
+            "label": "选目标规则",
+            "advanced": true,
+            "tip": "内联选目标规则（JSON），如 {\"camp\":\"enemy\",\"sort\":\"hp_low\",\"max_count\":2}；字段同 7300 选目标"
+          },
+          "include_dead": {
+            "type": "bool",
+            "label": "含阵亡",
+            "advanced": true,
+            "tip": "targets 模式下保留已阵亡目标"
+          },
+          "join": {
+            "type": "enum",
+            "label": "汇合方式",
+            "static": true,
+            "advanced": true,
+            "options_map": {
+              "": "any（默认）",
+              "all": "all"
+            },
+            "tip": "多条 exec 上游汇合：any = 任一上游到达即执行；all = 所有上游都到达才执行"
           }
         }
       },
@@ -779,111 +1253,303 @@
         "outputs": [
           {
             "key": "entity_uuid",
-            "type": "string"
-          },
-          {
-            "key": "unit_id",
-            "type": "int"
-          },
-          {
-            "key": "duration",
-            "type": "int"
+            "default": true
           }
         ],
-        "param_name_map": {
-          "单位ID": "unit_id",
-          "持续时间": "duration"
-        },
         "params": {
           "unit_id": {
             "type": "int",
-            "required": true,
-            "default": 0
+            "label": "单位ID",
+            "default": 0,
+            "tip": "召唤单位 id"
           },
           "duration": {
-            "type": "int",
-            "default": 30000
+            "type": "number",
+            "label": "持续时间",
+            "default": 30000,
+            "tip": "持续时间（向下取整，单位代码未体现）"
+          },
+          "targets": {
+            "type": "entity_list",
+            "label": "目标列表",
+            "advanced": true,
+            "tip": "对列表里每个目标各执行一次（优先级高于 select 与 target_uuid）；可接单个实体"
+          },
+          "select": {
+            "type": "any",
+            "label": "选目标规则",
+            "advanced": true,
+            "tip": "内联选目标规则（JSON），如 {\"camp\":\"enemy\",\"sort\":\"hp_low\",\"max_count\":2}；字段同 7300 选目标"
+          },
+          "include_dead": {
+            "type": "bool",
+            "label": "含阵亡",
+            "advanced": true,
+            "tip": "targets 模式下保留已阵亡目标"
+          },
+          "join": {
+            "type": "enum",
+            "label": "汇合方式",
+            "static": true,
+            "advanced": true,
+            "options_map": {
+              "": "any（默认）",
+              "all": "all"
+            },
+            "tip": "多条 exec 上游汇合：any = 任一上游到达即执行；all = 所有上游都到达才执行"
           }
         }
       },
       "Move": {
         "action_type": 2011,
         "displayName": "位移",
-        "outputs": [
-          {
-            "key": "move_success",
-            "type": "bool"
-          },
-          {
-            "key": "distance",
-            "type": "number"
-          },
-          {
-            "key": "target_uuid",
-            "type": "string"
-          }
-        ],
-        "param_name_map": {
-          "目标": "target",
-          "类型": "move_type",
-          "距离": "distance"
-        },
         "params": {
           "target": {
             "type": "enum",
-            "default": 1,
+            "label": "目标",
             "options_map": {
-              "1": "自己",
-              "2": "目标"
-            }
+              "1": "目标",
+              "2": "自己（施法者）"
+            },
+            "default": 1,
+            "tip": "作用对象；多目标(targets/select)或连了 target_uuid 时按引擎规则覆盖"
           },
           "move_type": {
             "type": "enum",
+            "label": "位移类型",
             "options_map": {
               "1": "击退",
-              "2": "拉近",
-              "3": "瞬移"
-            }
+              "2": "冲锋",
+              "3": "拉拽"
+            },
+            "default": 1,
+            "tip": "位移类型"
           },
           "distance": {
             "type": "number",
-            "default": 3
+            "label": "距离",
+            "default": 3,
+            "tip": "最大位移距离（坐标单位，最小 0）"
+          },
+          "gap": {
+            "type": "number",
+            "label": "停靠间距",
+            "tip": "冲锋 / 拉拽停下时两者中心距离；不配 = 双方受击半径之和",
+            "advanced": true
+          },
+          "duration_ms": {
+            "type": "number",
+            "label": "位移时长(ms)",
+            "tip": "表现时长（ms），仅表现用",
+            "advanced": true
+          },
+          "interrupt": {
+            "type": "bool",
+            "label": "打断施法",
+            "default": true,
+            "tip": "击退 / 拉拽是否打断被移动者施法；仅显式 false 关闭"
+          },
+          "target_uuid": {
+            "type": "entity",
+            "label": "目标实体",
+            "advanced": true,
+            "tip": "连了线时，本节点的「目标」换成这个实体（常接 7300.first、8002.item、7044/触发器的 caster / target / event_source）；找不到实体时节点不执行并拦下下游"
+          },
+          "targets": {
+            "type": "entity_list",
+            "label": "目标列表",
+            "advanced": true,
+            "tip": "对列表里每个目标各执行一次（优先级高于 select 与 target_uuid）；可接单个实体"
+          },
+          "select": {
+            "type": "any",
+            "label": "选目标规则",
+            "advanced": true,
+            "tip": "内联选目标规则（JSON），如 {\"camp\":\"enemy\",\"sort\":\"hp_low\",\"max_count\":2}；字段同 7300 选目标"
+          },
+          "include_dead": {
+            "type": "bool",
+            "label": "含阵亡",
+            "advanced": true,
+            "tip": "targets 模式下保留已阵亡目标"
+          },
+          "join": {
+            "type": "enum",
+            "label": "汇合方式",
+            "static": true,
+            "advanced": true,
+            "options_map": {
+              "": "any（默认）",
+              "all": "all"
+            },
+            "tip": "多条 exec 上游汇合：any = 任一上游到达即执行；all = 所有上游都到达才执行"
           }
         }
       },
       "Revive": {
         "action_type": 2012,
         "displayName": "复活",
-        "outputs": [
-          {
-            "key": "revive_success",
-            "type": "bool"
-          },
-          {
-            "key": "hp_value",
-            "type": "number"
-          },
-          {
-            "key": "target_uuid",
-            "type": "string"
-          }
-        ],
-        "param_name_map": {
-          "目标": "target",
-          "生命比例": "hp_percent"
-        },
         "params": {
           "target": {
             "type": "enum",
-            "default": 1,
+            "label": "目标",
             "options_map": {
-              "1": "自己",
-              "2": "目标"
-            }
+              "1": "自己（施法者）",
+              "2": "目标",
+              "3": "目标（同 2）"
+            },
+            "default": 1,
+            "tip": "作用对象；多目标(targets/select)或连了 target_uuid 时按引擎规则覆盖"
           },
           "hp_percent": {
             "type": "number",
-            "default": 0.3
+            "label": "生命比例",
+            "default": 0.3,
+            "tip": "复活后血量比例；>1 按 percent（除以 100），≤1 按小数"
+          },
+          "target_uuid": {
+            "type": "entity",
+            "label": "目标实体",
+            "advanced": true,
+            "tip": "连了线时，本节点的「目标」换成这个实体（常接 7300.first、8002.item、7044/触发器的 caster / target / event_source）；找不到实体时节点不执行并拦下下游"
+          },
+          "targets": {
+            "type": "entity_list",
+            "label": "目标列表",
+            "advanced": true,
+            "tip": "对列表里每个目标各执行一次（优先级高于 select 与 target_uuid）；可接单个实体"
+          },
+          "select": {
+            "type": "any",
+            "label": "选目标规则",
+            "advanced": true,
+            "tip": "内联选目标规则（JSON），如 {\"camp\":\"enemy\",\"sort\":\"hp_low\",\"max_count\":2}；字段同 7300 选目标"
+          },
+          "include_dead": {
+            "type": "bool",
+            "label": "含阵亡",
+            "advanced": true,
+            "tip": "targets 模式下保留已阵亡目标"
+          },
+          "join": {
+            "type": "enum",
+            "label": "汇合方式",
+            "static": true,
+            "advanced": true,
+            "options_map": {
+              "": "any（默认）",
+              "all": "all"
+            },
+            "tip": "多条 exec 上游汇合：any = 任一上游到达即执行；all = 所有上游都到达才执行"
+          }
+        }
+      },
+      "InterruptCast": {
+        "action_type": 2013,
+        "displayName": "打断施法",
+        "params": {
+          "target": {
+            "type": "enum",
+            "label": "目标",
+            "options_map": {
+              "1": "目标",
+              "2": "自己（施法者）"
+            },
+            "default": 1,
+            "tip": "作用对象；多目标(targets/select)或连了 target_uuid 时按引擎规则覆盖"
+          },
+          "force": {
+            "type": "bool",
+            "label": "强制打断",
+            "default": false,
+            "tip": "无视技能 interruptible = false；接受 true / 1 / \"true\"",
+            "advanced": true
+          },
+          "target_uuid": {
+            "type": "entity",
+            "label": "目标实体",
+            "advanced": true,
+            "tip": "连了线时，本节点的「目标」换成这个实体（常接 7300.first、8002.item、7044/触发器的 caster / target / event_source）；找不到实体时节点不执行并拦下下游"
+          },
+          "targets": {
+            "type": "entity_list",
+            "label": "目标列表",
+            "advanced": true,
+            "tip": "对列表里每个目标各执行一次（优先级高于 select 与 target_uuid）；可接单个实体"
+          },
+          "select": {
+            "type": "any",
+            "label": "选目标规则",
+            "advanced": true,
+            "tip": "内联选目标规则（JSON），如 {\"camp\":\"enemy\",\"sort\":\"hp_low\",\"max_count\":2}；字段同 7300 选目标"
+          },
+          "include_dead": {
+            "type": "bool",
+            "label": "含阵亡",
+            "advanced": true,
+            "tip": "targets 模式下保留已阵亡目标"
+          },
+          "join": {
+            "type": "enum",
+            "label": "汇合方式",
+            "static": true,
+            "advanced": true,
+            "options_map": {
+              "": "any（默认）",
+              "all": "all"
+            },
+            "tip": "多条 exec 上游汇合：any = 任一上游到达即执行；all = 所有上游都到达才执行"
+          }
+        }
+      },
+      "ModifyDamage": {
+        "action_type": 2014,
+        "displayName": "改写本次伤害",
+        "params": {
+          "op": {
+            "type": "enum",
+            "label": "操作",
+            "options_map": {
+              "mul": "按百分比（value=50 减半）",
+              "add": "加减固定值",
+              "set": "设为固定值"
+            },
+            "default": "mul",
+            "tip": "改写方式；未知值运行时报错"
+          },
+          "value": {
+            "type": "number",
+            "label": "改写值",
+            "tip": "数值；mul 时为 percent；结果向下取整、最低 0"
+          },
+          "targets": {
+            "type": "entity_list",
+            "label": "目标列表",
+            "advanced": true,
+            "tip": "对列表里每个目标各执行一次（优先级高于 select 与 target_uuid）；可接单个实体"
+          },
+          "select": {
+            "type": "any",
+            "label": "选目标规则",
+            "advanced": true,
+            "tip": "内联选目标规则（JSON），如 {\"camp\":\"enemy\",\"sort\":\"hp_low\",\"max_count\":2}；字段同 7300 选目标"
+          },
+          "include_dead": {
+            "type": "bool",
+            "label": "含阵亡",
+            "advanced": true,
+            "tip": "targets 模式下保留已阵亡目标"
+          },
+          "join": {
+            "type": "enum",
+            "label": "汇合方式",
+            "static": true,
+            "advanced": true,
+            "options_map": {
+              "": "any（默认）",
+              "all": "all"
+            },
+            "tip": "多条 exec 上游汇合：any = 任一上游到达即执行；all = 所有上游都到达才执行"
           }
         }
       }
@@ -891,205 +1557,932 @@
     "ValueNode": {
       "Constant": {
         "action_type": 7000,
-        "displayName": "常量值",
-        "outputs": [
-          {
-            "key": "result",
-            "type": "number",
-            "default": 0
-          }
-        ],
-        "param_name_map": {
-          "值": "value"
-        },
+        "displayName": "数值常量",
         "params": {
           "value": {
             "type": "number",
-            "required": true,
-            "default": 0
+            "label": "值",
+            "default": 0,
+            "tip": "常量数值"
+          }
+        }
+      },
+      "ConstBoolean": {
+        "action_type": 7001,
+        "displayName": "布尔常量",
+        "params": {
+          "value": {
+            "type": "bool",
+            "label": "值",
+            "default": false,
+            "tip": "常量布尔；字符串仅 \"true\" 为真"
+          }
+        }
+      },
+      "ConstString": {
+        "action_type": 7002,
+        "displayName": "字符串常量",
+        "params": {
+          "value": {
+            "type": "string",
+            "label": "值",
+            "default": "",
+            "tip": "常量字符串"
           }
         }
       },
       "EntityAttr": {
         "action_type": 7010,
         "displayName": "读取实体属性",
-        "outputs": [
-          {
-            "key": "result",
-            "type": "number"
-          },
-          {
-            "key": "entity_uuid",
-            "type": "string"
-          }
-        ],
-        "param_name_map": {
-          "实体": "entity",
-          "属性": "attribute"
-        },
         "params": {
           "entity": {
             "type": "enum",
-            "default": 0,
+            "label": "实体",
             "options_map": {
               "0": "施法者",
               "1": "目标"
-            }
+            },
+            "default": 0,
+            "tip": "读谁的属性"
           },
           "attribute": {
             "type": "string",
+            "label": "属性",
             "default": "atk",
-            "placeholder": "实体属性或运行时字段：atk/hp/max_hp/tick_count/step_index/skill_id"
+            "tip": "实体字段名；tick_count / step_index / skill_id / skill_level / prev_value / skill_ratio 读执行上下文；hp / max_hp 读血量承载者"
+          },
+          "target_uuid": {
+            "type": "entity",
+            "label": "目标实体",
+            "advanced": true,
+            "tip": "连了线时，本节点的「目标」换成这个实体（常接 7300.first、8002.item、7044/触发器的 caster / target / event_source）；找不到实体时节点不执行并拦下下游"
+          }
+        }
+      },
+      "ValueEntityAttrFloor": {
+        "action_type": 7011,
+        "displayName": "读取实体属性（取整）",
+        "params": {
+          "entity": {
+            "type": "enum",
+            "label": "实体",
+            "options_map": {
+              "0": "施法者",
+              "1": "目标"
+            },
+            "default": 0,
+            "tip": "读谁的属性"
+          },
+          "attribute": {
+            "type": "string",
+            "label": "属性",
+            "default": "hp",
+            "tip": "实体字段名；tick_count / step_index / skill_id / skill_level / prev_value / skill_ratio 读执行上下文；hp / max_hp 读血量承载者"
+          },
+          "target_uuid": {
+            "type": "entity",
+            "label": "目标实体",
+            "advanced": true,
+            "tip": "连了线时，本节点的「目标」换成这个实体（常接 7300.first、8002.item、7044/触发器的 caster / target / event_source）；找不到实体时节点不执行并拦下下游"
+          }
+        }
+      },
+      "ValueDistance": {
+        "action_type": 7012,
+        "displayName": "距离",
+        "params": {
+          "edge": {
+            "type": "bool",
+            "label": "算体积半径",
+            "default": false,
+            "tip": "为 true 时减去双方受击半径（不小于 0）"
+          },
+          "target_uuid": {
+            "type": "entity",
+            "label": "目标实体",
+            "advanced": true,
+            "tip": "连了线时，本节点的「目标」换成这个实体（常接 7300.first、8002.item、7044/触发器的 caster / target / event_source）；找不到实体时节点不执行并拦下下游"
           }
         }
       },
       "ConfigAttr": {
         "action_type": 7020,
         "displayName": "读取配置属性",
-        "outputs": [
-          {
-            "key": "result",
-            "type": "number"
-          }
-        ],
-        "param_name_map": {
-          "配置表": "table",
-          "行": "row",
-          "字段": "field"
-        },
         "params": {
           "table": {
             "type": "string",
-            "default": "SkillParam"
+            "label": "配置表",
+            "default": "SkillParam",
+            "tip": "配置表名"
           },
           "row": {
-            "type": "string",
-            "default": ""
+            "type": "any",
+            "label": "行",
+            "tip": "行键；数字字符串会转成数字"
           },
           "field": {
             "type": "string",
-            "default": ""
+            "label": "字段",
+            "default": "",
+            "tip": "字段名"
           }
         }
       },
       "Random": {
         "action_type": 7030,
         "displayName": "随机数",
-        "outputs": [
-          {
-            "key": "result",
-            "type": "number"
-          }
-        ],
-        "param_name_map": {
-          "最小值": "min",
-          "最大值": "max"
-        },
         "params": {
           "min": {
-            "type": "number",
-            "default": 0
+            "type": "int",
+            "label": "最小值",
+            "default": 0,
+            "tip": "下限（含）"
           },
           "max": {
-            "type": "number",
-            "default": 100
+            "type": "int",
+            "label": "最大值",
+            "default": 100,
+            "tip": "上限（含）；小于 min 时自动交换"
           }
         }
+      },
+      "CtxSkillId": {
+        "action_type": 7040,
+        "displayName": "技能 ID"
+      },
+      "CtxSkillLevel": {
+        "action_type": 7041,
+        "displayName": "技能等级"
+      },
+      "CtxStepIndex": {
+        "action_type": 7042,
+        "displayName": "执行步序"
+      },
+      "CtxPrevValue": {
+        "action_type": 7043,
+        "displayName": "上一步结果"
+      },
+      "CtxEntry": {
+        "action_type": 7044,
+        "displayName": "执行上下文",
+        "outputs": [
+          {
+            "key": "target",
+            "default": true
+          }
+        ]
       }
     },
     "Math": {
       "Add": {
         "action_type": 7100,
-        "displayName": "加法",
-        "outputs": [
-          {
-            "key": "result",
-            "type": "number"
-          }
-        ],
+        "displayName": "加",
         "params": {
           "a": {
             "type": "number",
-            "default": 0
+            "label": "A",
+            "default": 0,
+            "tip": "左操作数"
           },
           "b": {
             "type": "number",
-            "default": 0
+            "label": "B",
+            "default": 0,
+            "tip": "右操作数"
           }
         }
       },
       "Sub": {
         "action_type": 7101,
-        "displayName": "减法",
-        "outputs": [
-          {
-            "key": "result",
-            "type": "number"
-          }
-        ],
+        "displayName": "减",
         "params": {
           "a": {
-            "type": "number"
+            "type": "number",
+            "label": "A",
+            "default": 0,
+            "tip": "左操作数"
           },
           "b": {
-            "type": "number"
+            "type": "number",
+            "label": "B",
+            "default": 0,
+            "tip": "右操作数"
           }
         }
       },
       "Mul": {
         "action_type": 7102,
-        "displayName": "乘法",
-        "outputs": [
-          {
-            "key": "result",
-            "type": "number"
-          }
-        ],
+        "displayName": "乘",
         "params": {
           "a": {
-            "type": "number"
+            "type": "number",
+            "label": "A",
+            "default": 0,
+            "tip": "左操作数"
           },
           "b": {
-            "type": "number"
+            "type": "number",
+            "label": "B",
+            "default": 0,
+            "tip": "右操作数"
           }
         }
       },
       "Div": {
         "action_type": 7103,
-        "displayName": "除法",
-        "outputs": [
-          {
-            "key": "result",
-            "type": "number"
-          }
-        ],
+        "displayName": "除（向下取整）",
         "params": {
           "a": {
-            "type": "number"
+            "type": "number",
+            "label": "A",
+            "default": 0,
+            "tip": "左操作数"
           },
           "b": {
-            "type": "number"
+            "type": "number",
+            "label": "B",
+            "default": 0,
+            "tip": "右操作数"
           }
         }
       },
       "Clamp": {
         "action_type": 7104,
-        "displayName": "限制范围",
+        "displayName": "区间截断",
+        "params": {
+          "x": {
+            "type": "number",
+            "label": "X",
+            "default": 0,
+            "tip": "输入值"
+          },
+          "min": {
+            "type": "number",
+            "label": "最小值",
+            "default": 0,
+            "tip": "下限"
+          },
+          "max": {
+            "type": "number",
+            "label": "最大值",
+            "default": 1,
+            "tip": "上限"
+          }
+        }
+      },
+      "MathMin": {
+        "action_type": 7105,
+        "displayName": "最小值",
+        "params": {
+          "a": {
+            "type": "number",
+            "label": "A",
+            "default": 0,
+            "tip": "左操作数"
+          },
+          "b": {
+            "type": "number",
+            "label": "B",
+            "default": 0,
+            "tip": "右操作数"
+          }
+        }
+      },
+      "MathMax": {
+        "action_type": 7106,
+        "displayName": "最大值",
+        "params": {
+          "a": {
+            "type": "number",
+            "label": "A",
+            "default": 0,
+            "tip": "左操作数"
+          },
+          "b": {
+            "type": "number",
+            "label": "B",
+            "default": 0,
+            "tip": "右操作数"
+          }
+        }
+      },
+      "MathCompare": {
+        "action_type": 7107,
+        "displayName": "比较",
+        "params": {
+          "a": {
+            "type": "number",
+            "label": "A",
+            "default": 0,
+            "tip": "左操作数"
+          },
+          "b": {
+            "type": "number",
+            "label": "B",
+            "default": 0,
+            "tip": "右操作数"
+          },
+          "op": {
+            "type": "enum",
+            "label": "操作",
+            "options_map": {
+              "0": "等于 ==",
+              "1": "不等于 ~=",
+              "2": "小于 <",
+              "3": "小于等于 <=",
+              "4": "大于 >",
+              "5": "大于等于 >=（其他数字也按 >=）"
+            },
+            "default": 0,
+            "tip": "比较运算符，按 tonumber 读取；非数字（如字符串 \">=\"）一律当 0 即等于"
+          }
+        }
+      }
+    },
+    "Logic": {
+      "LogicAnd": {
+        "action_type": 7200,
+        "displayName": "与",
+        "params": {
+          "a": {
+            "type": "bool",
+            "label": "A",
+            "default": false,
+            "tip": "左操作数（非 nil 非 false 即真）"
+          },
+          "b": {
+            "type": "bool",
+            "label": "B",
+            "default": false,
+            "tip": "右操作数"
+          }
+        }
+      },
+      "LogicOr": {
+        "action_type": 7201,
+        "displayName": "或",
+        "params": {
+          "a": {
+            "type": "bool",
+            "label": "A",
+            "default": false,
+            "tip": "左操作数（非 nil 非 false 即真）"
+          },
+          "b": {
+            "type": "bool",
+            "label": "B",
+            "default": false,
+            "tip": "右操作数"
+          }
+        }
+      },
+      "LogicNot": {
+        "action_type": 7202,
+        "displayName": "非",
+        "params": {
+          "x": {
+            "type": "bool",
+            "label": "X",
+            "default": false,
+            "tip": "输入"
+          }
+        }
+      },
+      "LogicSelect": {
+        "action_type": 7203,
+        "displayName": "条件选择",
+        "params": {
+          "cond": {
+            "type": "bool",
+            "label": "条件",
+            "default": false,
+            "tip": "条件"
+          },
+          "a": {
+            "type": "any",
+            "label": "A",
+            "default": 0,
+            "tip": "cond 为真时输出（不限类型：数值、布尔、字符串、实体、列表；可填静态值或连线）"
+          },
+          "b": {
+            "type": "any",
+            "label": "B",
+            "default": 0,
+            "tip": "cond 为假时输出（不限类型）"
+          }
+        }
+      }
+    },
+    "Space": {
+      "SelectTargets": {
+        "action_type": 7300,
+        "displayName": "选目标",
         "outputs": [
           {
-            "key": "result",
-            "type": "number"
+            "key": "targets",
+            "default": true
           }
         ],
         "params": {
+          "camp": {
+            "type": "enum",
+            "label": "阵营",
+            "options_map": {
+              "enemy": "敌方",
+              "ally": "友方",
+              "all": "全部",
+              "self": "仅自己"
+            },
+            "default": "enemy",
+            "tip": "阵营（相对施法者）；7503 默认 all"
+          },
+          "exclude_self": {
+            "type": "bool",
+            "label": "排除自己",
+            "default": false,
+            "tip": "ally / all 时排除施法者自己（须为 true 才生效）",
+            "advanced": true
+          },
+          "include_dead": {
+            "type": "bool",
+            "label": "含阵亡",
+            "default": false,
+            "tip": "包含已阵亡单位（须为 true 才生效）",
+            "advanced": true
+          },
+          "range": {
+            "type": "number",
+            "label": "最大距离",
+            "tip": "与施法者的最大距离（坐标单位，算目标半径）；不配 = 不限",
+            "advanced": true
+          },
+          "shape": {
+            "type": "enum",
+            "label": "形状",
+            "options_map": {
+              "": "（不配）",
+              "circle": "圆",
+              "sector": "扇形",
+              "rect": "矩形"
+            },
+            "tip": "形状判定；不配 = 不做形状判定",
+            "advanced": true
+          },
+          "center": {
+            "type": "enum",
+            "label": "形状中心",
+            "options_map": {
+              "caster": "施法者",
+              "target": "当前目标"
+            },
+            "default": "caster",
+            "tip": "形状中心",
+            "advanced": true
+          },
+          "aim": {
+            "type": "enum",
+            "label": "形状朝向",
+            "options_map": {
+              "target": "朝向当前目标（没有时用施法者朝向）",
+              "facing": "施法者朝向"
+            },
+            "default": "target",
+            "tip": "形状朝向",
+            "advanced": true
+          },
+          "radius": {
+            "type": "number",
+            "label": "半径",
+            "default": 0,
+            "tip": "circle / sector 半径（坐标单位）",
+            "advanced": true
+          },
+          "angle": {
+            "type": "number",
+            "label": "张角(度)",
+            "default": 90,
+            "tip": "sector 总张角（度）",
+            "advanced": true
+          },
+          "length": {
+            "type": "number",
+            "label": "长",
+            "default": 0,
+            "tip": "rect 长（坐标单位）",
+            "advanced": true
+          },
+          "width": {
+            "type": "number",
+            "label": "宽",
+            "default": 0,
+            "tip": "rect 总宽（坐标单位）",
+            "advanced": true
+          },
+          "sort": {
+            "type": "enum",
+            "label": "排序",
+            "options_map": {
+              "default": "站位顺序",
+              "nearest": "最近（相对形状中心/施法者）",
+              "farthest": "最远",
+              "hp_low": "血量最少",
+              "hp_high": "血量最多",
+              "hp_pct_low": "血量比例最低",
+              "hp_pct_high": "血量比例最高",
+              "random": "随机（本场固定种子）"
+            },
+            "default": "default",
+            "tip": "排序方式"
+          },
+          "max_count": {
+            "type": "int",
+            "label": "最多几个",
+            "default": 0,
+            "tip": "最多取几个；0 或不配 = 不限"
+          },
+          "status_id": {
+            "type": "int",
+            "label": "状态ID",
+            "tip": "只要身上有该 buff 的单位；≤0 或不配 = 不过滤",
+            "advanced": true
+          },
+          "hp_pct_min": {
+            "type": "number",
+            "label": "血量%下限",
+            "tip": "血量百分比下限（0–100，含边界）",
+            "advanced": true
+          },
+          "hp_pct_max": {
+            "type": "number",
+            "label": "血量%上限",
+            "tip": "血量百分比上限（0–100，含边界）",
+            "advanced": true
+          },
+          "block_if_empty": {
+            "type": "bool",
+            "label": "空则拦下",
+            "default": true,
+            "tip": "一个目标都没有时输出 false 拦下 exec 下游；仅显式 false 关闭",
+            "advanced": true
+          },
+          "target_uuid": {
+            "type": "entity",
+            "label": "目标实体",
+            "advanced": true,
+            "tip": "连了线时，本节点的「目标」换成这个实体（常接 7300.first、8002.item、7044/触发器的 caster / target / event_source）；找不到实体时节点不执行并拦下下游"
+          }
+        }
+      }
+    },
+    "Variable": {
+      "VarGet": {
+        "action_type": 7400,
+        "displayName": "读变量",
+        "params": {
+          "name": {
+            "type": "string",
+            "label": "变量名",
+            "tip": "变量名，必填，须为静态非空字符串",
+            "static": true
+          },
+          "scope": {
+            "type": "enum",
+            "label": "作用域",
+            "options_map": {
+              "local": "本次图执行内",
+              "cast": "本次施法内",
+              "unit": "挂在施法者身上，跨次保留"
+            },
+            "default": "local",
+            "tip": "作用域，须为静态参数",
+            "static": true
+          },
+          "default": {
+            "type": "any",
+            "label": "默认值",
+            "tip": "没有值时的输出（数字 / 布尔 / 字符串均可）；不配则不输出"
+          }
+        }
+      },
+      "VarSet": {
+        "action_type": 7401,
+        "displayName": "写变量",
+        "outputs": [
+          {
+            "key": "new_value",
+            "default": true
+          }
+        ],
+        "params": {
+          "name": {
+            "type": "string",
+            "label": "变量名",
+            "tip": "变量名，必填，须为静态非空字符串",
+            "static": true
+          },
+          "scope": {
+            "type": "enum",
+            "label": "作用域",
+            "options_map": {
+              "local": "本次图执行内",
+              "cast": "本次施法内",
+              "unit": "挂在施法者身上，跨次保留"
+            },
+            "default": "local",
+            "tip": "作用域，须为静态参数",
+            "static": true
+          },
+          "op": {
+            "type": "enum",
+            "label": "操作",
+            "options_map": {
+              "set": "覆盖",
+              "add": "累加数值"
+            },
+            "default": "set",
+            "tip": "写入方式；未知值报错"
+          },
           "value": {
-            "type": "number"
+            "type": "any",
+            "label": "值",
+            "tip": "写入的值（数字 / 布尔 / 字符串）；add 时须为数字；required"
           },
-          "min": {
-            "type": "number"
+          "join": {
+            "type": "enum",
+            "label": "汇合方式",
+            "static": true,
+            "advanced": true,
+            "options_map": {
+              "": "any（默认）",
+              "all": "all"
+            },
+            "tip": "多条 exec 上游汇合：any = 任一上游到达即执行；all = 所有上游都到达才执行"
+          }
+        }
+      }
+    },
+    "List": {
+      "ListCount": {
+        "action_type": 7500,
+        "displayName": "列表数量",
+        "params": {
+          "list": {
+            "type": "entity_list",
+            "label": "列表",
+            "tip": "uuid 列表（通常连线）"
           },
-          "max": {
-            "type": "number"
+          "alive_only": {
+            "type": "bool",
+            "label": "只算存活",
+            "default": false,
+            "tip": "为 true 时只数存活的"
+          }
+        }
+      },
+      "ListGet": {
+        "action_type": 7501,
+        "displayName": "列表取第几个",
+        "params": {
+          "list": {
+            "type": "entity_list",
+            "label": "列表",
+            "tip": "uuid 列表（通常连线）"
+          },
+          "index": {
+            "type": "int",
+            "label": "第几个",
+            "default": 1,
+            "tip": "从 1 开始；负数从末尾数，-1 = 最后一个"
+          }
+        }
+      },
+      "ListContains": {
+        "action_type": 7502,
+        "displayName": "列表包含",
+        "params": {
+          "list": {
+            "type": "entity_list",
+            "label": "列表",
+            "tip": "uuid 列表（通常连线）"
+          },
+          "item": {
+            "type": "entity",
+            "label": "实体",
+            "tip": "实体 uuid（通常连线）；无值时结果为 false"
+          }
+        }
+      },
+      "ListFilter": {
+        "action_type": 7503,
+        "displayName": "列表筛选排序",
+        "outputs": [
+          {
+            "key": "targets",
+            "default": true
+          }
+        ],
+        "params": {
+          "camp": {
+            "type": "enum",
+            "label": "阵营",
+            "options_map": {
+              "enemy": "敌方",
+              "ally": "友方",
+              "all": "全部",
+              "self": "仅自己"
+            },
+            "default": "all",
+            "tip": "阵营（相对施法者）；本节点默认 all"
+          },
+          "exclude_self": {
+            "type": "bool",
+            "label": "排除自己",
+            "default": false,
+            "tip": "ally / all 时排除施法者自己（须为 true 才生效）",
+            "advanced": true
+          },
+          "include_dead": {
+            "type": "bool",
+            "label": "含阵亡",
+            "default": false,
+            "tip": "包含已阵亡单位（须为 true 才生效）",
+            "advanced": true
+          },
+          "range": {
+            "type": "number",
+            "label": "最大距离",
+            "tip": "与施法者的最大距离（坐标单位，算目标半径）；不配 = 不限",
+            "advanced": true
+          },
+          "shape": {
+            "type": "enum",
+            "label": "形状",
+            "options_map": {
+              "": "（不配）",
+              "circle": "圆",
+              "sector": "扇形",
+              "rect": "矩形"
+            },
+            "tip": "形状判定；不配 = 不做形状判定",
+            "advanced": true
+          },
+          "center": {
+            "type": "enum",
+            "label": "形状中心",
+            "options_map": {
+              "caster": "施法者",
+              "target": "当前目标"
+            },
+            "default": "caster",
+            "tip": "形状中心",
+            "advanced": true
+          },
+          "aim": {
+            "type": "enum",
+            "label": "形状朝向",
+            "options_map": {
+              "target": "朝向当前目标（没有时用施法者朝向）",
+              "facing": "施法者朝向"
+            },
+            "default": "target",
+            "tip": "形状朝向",
+            "advanced": true
+          },
+          "radius": {
+            "type": "number",
+            "label": "半径",
+            "default": 0,
+            "tip": "circle / sector 半径（坐标单位）",
+            "advanced": true
+          },
+          "angle": {
+            "type": "number",
+            "label": "张角(度)",
+            "default": 90,
+            "tip": "sector 总张角（度）",
+            "advanced": true
+          },
+          "length": {
+            "type": "number",
+            "label": "长",
+            "default": 0,
+            "tip": "rect 长（坐标单位）",
+            "advanced": true
+          },
+          "width": {
+            "type": "number",
+            "label": "宽",
+            "default": 0,
+            "tip": "rect 总宽（坐标单位）",
+            "advanced": true
+          },
+          "sort": {
+            "type": "enum",
+            "label": "排序",
+            "options_map": {
+              "default": "站位顺序",
+              "nearest": "最近（相对形状中心/施法者）",
+              "farthest": "最远",
+              "hp_low": "血量最少",
+              "hp_high": "血量最多",
+              "hp_pct_low": "血量比例最低",
+              "hp_pct_high": "血量比例最高",
+              "random": "随机（本场固定种子）"
+            },
+            "default": "default",
+            "tip": "排序方式"
+          },
+          "max_count": {
+            "type": "int",
+            "label": "最多几个",
+            "default": 0,
+            "tip": "最多取几个；0 或不配 = 不限"
+          },
+          "status_id": {
+            "type": "int",
+            "label": "状态ID",
+            "tip": "只要身上有该 buff 的单位；≤0 或不配 = 不过滤",
+            "advanced": true
+          },
+          "hp_pct_min": {
+            "type": "number",
+            "label": "血量%下限",
+            "tip": "血量百分比下限（0–100，含边界）",
+            "advanced": true
+          },
+          "hp_pct_max": {
+            "type": "number",
+            "label": "血量%上限",
+            "tip": "血量百分比上限（0–100，含边界）",
+            "advanced": true
+          },
+          "list": {
+            "type": "entity_list",
+            "label": "列表",
+            "tip": "候选 uuid 列表（通常连线）"
+          },
+          "block_if_empty": {
+            "type": "bool",
+            "label": "空则拦下",
+            "default": false,
+            "tip": "为 true 时结果为空输出 false 拦下下游",
+            "advanced": true
+          },
+          "target_uuid": {
+            "type": "entity",
+            "label": "目标实体",
+            "advanced": true,
+            "tip": "连了线时，本节点的「目标」换成这个实体（常接 7300.first、8002.item、7044/触发器的 caster / target / event_source）；找不到实体时节点不执行并拦下下游"
+          }
+        }
+      },
+      "ListMerge": {
+        "action_type": 7504,
+        "displayName": "列表合并",
+        "outputs": [
+          {
+            "key": "targets",
+            "default": true
+          }
+        ],
+        "params": {
+          "a": {
+            "type": "entity_list",
+            "label": "列表A",
+            "tip": "列表 a"
+          },
+          "b": {
+            "type": "entity_list",
+            "label": "列表B",
+            "tip": "列表 b"
+          },
+          "unique": {
+            "type": "bool",
+            "label": "去重",
+            "default": true,
+            "tip": "去重；仅显式 false 关闭"
+          }
+        }
+      },
+      "ListExclude": {
+        "action_type": 7505,
+        "displayName": "列表排除",
+        "outputs": [
+          {
+            "key": "targets",
+            "default": true
+          }
+        ],
+        "params": {
+          "list": {
+            "type": "entity_list",
+            "label": "列表",
+            "tip": "原列表"
+          },
+          "remove": {
+            "type": "entity_list",
+            "label": "要排除的",
+            "tip": "要去掉的 uuid 列表或单个 uuid"
           }
         }
       }
@@ -1098,39 +2491,85 @@
       "If": {
         "action_type": 8000,
         "displayName": "条件分支",
-        "outputs": [
-          {
-            "key": "true",
-            "type": "flow"
-          },
-          {
-            "key": "false",
-            "type": "flow"
-          }
-        ],
-        "param_name_map": {
-          "条件": "condition"
-        },
         "params": {
           "condition": {
             "type": "bool",
-            "default": false
+            "label": "条件",
+            "default": false,
+            "tip": "条件；数字非 0 为真；字符串非空且不是 \"0\" / \"false\" 为真。exec 出口：true 条件成立时走，false 条件不成立时走"
+          },
+          "join": {
+            "type": "enum",
+            "label": "汇合方式",
+            "static": true,
+            "advanced": true,
+            "options_map": {
+              "": "any（默认）",
+              "all": "all"
+            },
+            "tip": "多条 exec 上游汇合：any = 任一上游到达即执行；all = 所有上游都到达才执行"
           }
         }
       },
       "Sequence": {
         "action_type": 8001,
         "displayName": "顺序执行",
+        "params": {
+          "join": {
+            "type": "enum",
+            "label": "汇合方式",
+            "static": true,
+            "advanced": true,
+            "options_map": {
+              "": "any（默认）",
+              "all": "all"
+            },
+            "tip": "多条 exec 上游汇合：any = 任一上游到达即执行；all = 所有上游都到达才执行"
+          }
+        }
+      },
+      "LoopForeach": {
+        "action_type": 8002,
+        "displayName": "循环",
         "outputs": [
           {
-            "key": "completed",
-            "type": "bool"
+            "key": "item",
+            "default": true
           }
         ],
         "params": {
+          "targets": {
+            "type": "entity_list",
+            "label": "目标列表",
+            "tip": "循环的 uuid 列表或单个 uuid（优先级最高）"
+          },
+          "select": {
+            "type": "any",
+            "label": "选目标规则",
+            "tip": "内联选目标规则，字段见 common.select"
+          },
           "count": {
             "type": "int",
-            "default": 2
+            "label": "循环次数",
+            "default": 0,
+            "tip": "按次数循环（没有 targets / select 时）；上限 64"
+          },
+          "include_dead": {
+            "type": "bool",
+            "label": "含阵亡",
+            "default": false,
+            "tip": "保留已阵亡目标（须为 true）"
+          },
+          "join": {
+            "type": "enum",
+            "label": "汇合方式",
+            "static": true,
+            "advanced": true,
+            "options_map": {
+              "": "any（默认）",
+              "all": "all"
+            },
+            "tip": "多条 exec 上游汇合：any = 任一上游到达即执行；all = 所有上游都到达才执行"
           }
         }
       }
@@ -1139,60 +2578,58 @@
       "PlayEffect": {
         "action_type": 9000,
         "displayName": "播放特效",
-        "outputs": [
-          {
-            "key": "played",
-            "type": "bool"
-          }
-        ],
-        "param_name_map": {
-          "特效ID": "effect_id",
-          "挂点": "point"
-        },
         "params": {
           "effect_id": {
             "type": "int",
-            "default": 0
+            "label": "特效ID",
+            "default": 0,
+            "tip": "特效 id（tonumber）"
           },
           "point": {
             "type": "enum",
+            "label": "挂点",
             "options_map": {
-              "1": "自身",
-              "2": "目标",
-              "3": "位置"
-            }
+              "1": "施法者",
+              "2": "目标"
+            },
+            "default": 1,
+            "tip": "挂点"
+          },
+          "target_uuid": {
+            "type": "entity",
+            "label": "目标实体",
+            "advanced": true,
+            "tip": "连了线时，本节点的「目标」换成这个实体（常接 7300.first、8002.item、7044/触发器的 caster / target / event_source）；找不到实体时节点不执行并拦下下游"
           }
         }
       },
       "PlaySound": {
         "action_type": 9001,
         "displayName": "播放音效",
-        "outputs": [
-          {
-            "key": "played",
-            "type": "bool"
-          }
-        ],
         "params": {
           "sound_id": {
             "type": "int",
-            "default": 0
+            "label": "音效ID",
+            "default": 0,
+            "tip": "音效 id（tonumber）"
           }
         }
       },
       "PlayAnimation": {
         "action_type": 9002,
         "displayName": "播放动画",
-        "outputs": [
-          {
-            "key": "played",
-            "type": "bool"
-          }
-        ],
         "params": {
           "animation_id": {
             "type": "int",
-            "default": 0
+            "label": "动画ID",
+            "default": 0,
+            "tip": "动画 id（tonumber）"
+          },
+          "target_uuid": {
+            "type": "entity",
+            "label": "目标实体",
+            "advanced": true,
+            "tip": "连了线时，本节点的「目标」换成这个实体（常接 7300.first、8002.item、7044/触发器的 caster / target / event_source）；找不到实体时节点不执行并拦下下游"
           }
         }
       }

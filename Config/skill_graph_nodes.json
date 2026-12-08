@@ -1,0 +1,2892 @@
+{
+  "common_inputs": [
+    {
+      "name": "entity",
+      "type": "any"
+    },
+    {
+      "name": "join",
+      "type": "any"
+    },
+    {
+      "name": "target",
+      "type": "any"
+    },
+    {
+      "name": "target_uuid",
+      "type": "entity"
+    }
+  ],
+  "compatibility": [
+    "any 与任何类型互通",
+    "entity 可以连到 entity_list（按一个元素的列表处理）",
+    "其余类型必须相同"
+  ],
+  "effect_inputs": [
+    {
+      "name": "include_dead",
+      "type": "bool"
+    },
+    {
+      "name": "select",
+      "type": "any"
+    },
+    {
+      "name": "targets",
+      "type": "entity_list"
+    }
+  ],
+  "effect_outputs": [
+    {
+      "name": "hits",
+      "type": "any"
+    },
+    {
+      "name": "target_count",
+      "type": "number"
+    },
+    {
+      "name": "target_uuid",
+      "type": "entity"
+    },
+    {
+      "name": "targets",
+      "type": "entity_list"
+    }
+  ],
+  "exec_edge": {
+    "default_port": "done",
+    "loop_action_type": 8002,
+    "loop_ports": [
+      "body",
+      "done"
+    ],
+    "port_field": "port"
+  },
+  "generated_by": "service/combat_mgr/tools/export_node_contract.lua",
+  "nodes": [
+    {
+      "action_type": 100,
+      "category": "trigger",
+      "exec_default_output": "out",
+      "exec_input": false,
+      "exec_kind": "trigger",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [],
+      "module": "triggers.trigger_skill_start",
+      "name": "开战",
+      "outputs": [
+        {
+          "name": "caster",
+          "type": "entity"
+        },
+        {
+          "name": "skill_id",
+          "type": "number"
+        },
+        {
+          "name": "skill_level",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "action_type": 101,
+      "category": "trigger",
+      "exec_default_output": "out",
+      "exec_input": false,
+      "exec_kind": "trigger",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [],
+      "module": "triggers.trigger_on_skill_release_entity",
+      "name": "释放技能后",
+      "outputs": [
+        {
+          "name": "caster",
+          "type": "entity"
+        },
+        {
+          "name": "event_source",
+          "type": "entity"
+        },
+        {
+          "name": "skill_id",
+          "type": "number"
+        },
+        {
+          "name": "skill_level",
+          "type": "number"
+        },
+        {
+          "name": "target",
+          "type": "entity"
+        },
+        {
+          "name": "targets",
+          "type": "entity_list"
+        }
+      ]
+    },
+    {
+      "action_type": 102,
+      "category": "trigger",
+      "exec_default_output": "out",
+      "exec_input": false,
+      "exec_kind": "trigger",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [],
+      "module": "triggers.trigger_on_hit",
+      "name": "命中",
+      "outputs": [
+        {
+          "name": "caster",
+          "type": "entity"
+        },
+        {
+          "name": "critical",
+          "type": "bool"
+        },
+        {
+          "name": "damage",
+          "type": "number"
+        },
+        {
+          "name": "event_entity",
+          "type": "entity"
+        },
+        {
+          "name": "event_source",
+          "type": "entity"
+        },
+        {
+          "name": "skill_id",
+          "type": "number"
+        },
+        {
+          "name": "skill_level",
+          "type": "number"
+        },
+        {
+          "name": "target",
+          "type": "entity"
+        },
+        {
+          "name": "targets",
+          "type": "entity_list"
+        }
+      ]
+    },
+    {
+      "action_type": 103,
+      "category": "trigger",
+      "exec_default_output": "out",
+      "exec_input": false,
+      "exec_kind": "trigger",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [],
+      "module": "triggers.trigger_on_crit",
+      "name": "暴击",
+      "outputs": [
+        {
+          "name": "caster",
+          "type": "entity"
+        },
+        {
+          "name": "critical",
+          "type": "bool"
+        },
+        {
+          "name": "damage",
+          "type": "number"
+        },
+        {
+          "name": "event_entity",
+          "type": "entity"
+        },
+        {
+          "name": "event_source",
+          "type": "entity"
+        },
+        {
+          "name": "skill_id",
+          "type": "number"
+        },
+        {
+          "name": "skill_level",
+          "type": "number"
+        },
+        {
+          "name": "target",
+          "type": "entity"
+        },
+        {
+          "name": "targets",
+          "type": "entity_list"
+        }
+      ]
+    },
+    {
+      "action_type": 104,
+      "category": "trigger",
+      "exec_default_output": "out",
+      "exec_input": false,
+      "exec_kind": "trigger",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [],
+      "module": "triggers.trigger_hp",
+      "name": "受击",
+      "outputs": [
+        {
+          "name": "caster",
+          "type": "entity"
+        },
+        {
+          "name": "critical",
+          "type": "bool"
+        },
+        {
+          "name": "damage",
+          "type": "number"
+        },
+        {
+          "name": "event_entity",
+          "type": "entity"
+        },
+        {
+          "name": "event_source",
+          "type": "entity"
+        },
+        {
+          "name": "skill_id",
+          "type": "number"
+        },
+        {
+          "name": "skill_level",
+          "type": "number"
+        },
+        {
+          "name": "target",
+          "type": "entity"
+        },
+        {
+          "name": "targets",
+          "type": "entity_list"
+        }
+      ]
+    },
+    {
+      "action_type": 105,
+      "category": "trigger",
+      "exec_default_output": "out",
+      "exec_input": false,
+      "exec_kind": "trigger",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [],
+      "module": "triggers.trigger_on_buff_add",
+      "name": "获得状态",
+      "outputs": [
+        {
+          "name": "caster",
+          "type": "entity"
+        },
+        {
+          "name": "event_entity",
+          "type": "entity"
+        },
+        {
+          "name": "skill_id",
+          "type": "number"
+        },
+        {
+          "name": "skill_level",
+          "type": "number"
+        },
+        {
+          "name": "status_id",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "action_type": 106,
+      "category": "trigger",
+      "exec_default_output": "out",
+      "exec_input": false,
+      "exec_kind": "trigger",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [],
+      "module": "triggers.trigger_on_buff_remove",
+      "name": "状态移除",
+      "outputs": [
+        {
+          "name": "caster",
+          "type": "entity"
+        },
+        {
+          "name": "event_entity",
+          "type": "entity"
+        },
+        {
+          "name": "skill_id",
+          "type": "number"
+        },
+        {
+          "name": "skill_level",
+          "type": "number"
+        },
+        {
+          "name": "status_id",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "action_type": 107,
+      "category": "trigger",
+      "exec_default_output": "out",
+      "exec_input": false,
+      "exec_kind": "trigger",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [],
+      "module": "triggers.trigger_on_death",
+      "name": "死亡",
+      "outputs": [
+        {
+          "name": "caster",
+          "type": "entity"
+        },
+        {
+          "name": "event_entity",
+          "type": "entity"
+        },
+        {
+          "name": "event_source",
+          "type": "entity"
+        },
+        {
+          "name": "skill_id",
+          "type": "number"
+        },
+        {
+          "name": "skill_level",
+          "type": "number"
+        },
+        {
+          "name": "target",
+          "type": "entity"
+        },
+        {
+          "name": "targets",
+          "type": "entity_list"
+        }
+      ]
+    },
+    {
+      "action_type": 108,
+      "category": "trigger",
+      "exec_default_output": "out",
+      "exec_input": false,
+      "exec_kind": "trigger",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [],
+      "module": "triggers.trigger_round_over",
+      "name": "整轮结束",
+      "outputs": [
+        {
+          "name": "caster",
+          "type": "entity"
+        },
+        {
+          "name": "skill_id",
+          "type": "number"
+        },
+        {
+          "name": "skill_level",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "action_type": 109,
+      "category": "trigger",
+      "exec_default_output": "out",
+      "exec_input": false,
+      "exec_kind": "trigger",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [],
+      "module": "triggers.trigger_before_damage_taken",
+      "name": "受伤前",
+      "outputs": [
+        {
+          "name": "caster",
+          "type": "entity"
+        },
+        {
+          "name": "critical",
+          "type": "bool"
+        },
+        {
+          "name": "damage",
+          "type": "number"
+        },
+        {
+          "name": "event_entity",
+          "type": "entity"
+        },
+        {
+          "name": "event_source",
+          "type": "entity"
+        },
+        {
+          "name": "skill_id",
+          "type": "number"
+        },
+        {
+          "name": "skill_level",
+          "type": "number"
+        },
+        {
+          "name": "target",
+          "type": "entity"
+        },
+        {
+          "name": "targets",
+          "type": "entity_list"
+        }
+      ]
+    },
+    {
+      "action_type": 110,
+      "category": "trigger",
+      "exec_default_output": "out",
+      "exec_input": false,
+      "exec_kind": "trigger",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [],
+      "module": "triggers.trigger_before_damage_dealt",
+      "name": "造成伤害前",
+      "outputs": [
+        {
+          "name": "caster",
+          "type": "entity"
+        },
+        {
+          "name": "critical",
+          "type": "bool"
+        },
+        {
+          "name": "damage",
+          "type": "number"
+        },
+        {
+          "name": "event_entity",
+          "type": "entity"
+        },
+        {
+          "name": "event_source",
+          "type": "entity"
+        },
+        {
+          "name": "skill_id",
+          "type": "number"
+        },
+        {
+          "name": "skill_level",
+          "type": "number"
+        },
+        {
+          "name": "target",
+          "type": "entity"
+        },
+        {
+          "name": "targets",
+          "type": "entity_list"
+        }
+      ]
+    },
+    {
+      "action_type": 111,
+      "category": "trigger",
+      "exec_default_output": "out",
+      "exec_input": false,
+      "exec_kind": "trigger",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [],
+      "module": "triggers.trigger_turn_start",
+      "name": "单位回合开始",
+      "outputs": [
+        {
+          "name": "caster",
+          "type": "entity"
+        },
+        {
+          "name": "event_entity",
+          "type": "entity"
+        },
+        {
+          "name": "skill_id",
+          "type": "number"
+        },
+        {
+          "name": "skill_level",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "action_type": 112,
+      "category": "trigger",
+      "exec_default_output": "out",
+      "exec_input": false,
+      "exec_kind": "trigger",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [],
+      "module": "triggers.trigger_turn_end",
+      "name": "单位回合结束",
+      "outputs": [
+        {
+          "name": "caster",
+          "type": "entity"
+        },
+        {
+          "name": "event_entity",
+          "type": "entity"
+        },
+        {
+          "name": "skill_id",
+          "type": "number"
+        },
+        {
+          "name": "skill_level",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "action_type": 113,
+      "category": "trigger",
+      "exec_default_output": "out",
+      "exec_input": false,
+      "exec_kind": "trigger",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [],
+      "module": "triggers.trigger_on_kill",
+      "name": "击杀",
+      "outputs": [
+        {
+          "name": "caster",
+          "type": "entity"
+        },
+        {
+          "name": "event_entity",
+          "type": "entity"
+        },
+        {
+          "name": "event_source",
+          "type": "entity"
+        },
+        {
+          "name": "skill_id",
+          "type": "number"
+        },
+        {
+          "name": "skill_level",
+          "type": "number"
+        },
+        {
+          "name": "target",
+          "type": "entity"
+        },
+        {
+          "name": "targets",
+          "type": "entity_list"
+        }
+      ]
+    },
+    {
+      "action_type": 1100,
+      "category": "condition",
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "pure",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "a",
+          "type": "number"
+        },
+        {
+          "name": "b",
+          "type": "number"
+        },
+        {
+          "name": "op",
+          "type": "any"
+        }
+      ],
+      "module": "actions.action_condition_compare",
+      "name": "数值比较",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "bool"
+        },
+        {
+          "name": "result",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "action_type": 1101,
+      "category": "condition",
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "pure",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "status_id",
+          "type": "number"
+        }
+      ],
+      "module": "actions.action_condition_has_status",
+      "name": "是否拥有状态",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "bool"
+        },
+        {
+          "name": "result",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "action_type": 1102,
+      "category": "condition",
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "pure",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "percent",
+          "type": "number"
+        }
+      ],
+      "module": "actions.action_condition_hp_percent",
+      "name": "生命比例判断",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "bool"
+        },
+        {
+          "name": "result",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "action_type": 2001,
+      "category": "effect",
+      "effect_ports": true,
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "exec",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "can_crit",
+          "type": "bool"
+        },
+        {
+          "name": "damage_type",
+          "type": "number"
+        },
+        {
+          "name": "value",
+          "required": true,
+          "type": "number"
+        }
+      ],
+      "module": "actions.action_apply_damage",
+      "name": "造成伤害",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "number"
+        },
+        {
+          "name": "result",
+          "type": "number"
+        },
+        {
+          "name": "critical",
+          "type": "bool"
+        },
+        {
+          "name": "damage_value",
+          "type": "number"
+        },
+        {
+          "name": "killed",
+          "type": "bool"
+        },
+        {
+          "name": "shield_absorbed",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "action_type": 2002,
+      "category": "effect",
+      "effect_ports": true,
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "exec",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "value",
+          "required": true,
+          "type": "number"
+        }
+      ],
+      "module": "actions.action_apply_heal",
+      "name": "治疗",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "number"
+        },
+        {
+          "name": "result",
+          "type": "number"
+        },
+        {
+          "name": "heal_value",
+          "type": "number"
+        },
+        {
+          "name": "over_heal",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "action_type": 2003,
+      "category": "effect",
+      "effect_ports": true,
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "exec",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "buff_priority",
+          "type": "number"
+        },
+        {
+          "name": "chance",
+          "type": "number"
+        },
+        {
+          "name": "duration",
+          "type": "number"
+        },
+        {
+          "name": "duration_turns",
+          "type": "number"
+        },
+        {
+          "name": "stack",
+          "type": "number"
+        },
+        {
+          "name": "status_id",
+          "type": "number"
+        },
+        {
+          "name": "tick_interval_ms",
+          "type": "number"
+        },
+        {
+          "name": "tick_interval_turns",
+          "type": "number"
+        }
+      ],
+      "module": "actions.action_add_skill_buff",
+      "name": "添加状态",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "any"
+        },
+        {
+          "name": "result",
+          "type": "any"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        },
+        {
+          "name": "status_applied",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "action_type": 2004,
+      "category": "effect",
+      "effect_ports": true,
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "exec",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "count",
+          "type": "number"
+        },
+        {
+          "name": "remove_status_list",
+          "type": "any"
+        }
+      ],
+      "module": "actions.action_remove_status",
+      "name": "驱散状态",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "any"
+        },
+        {
+          "name": "result",
+          "type": "any"
+        },
+        {
+          "name": "removed",
+          "type": "bool"
+        },
+        {
+          "name": "removed_count",
+          "type": "number"
+        },
+        {
+          "name": "removed_status_list",
+          "type": "any"
+        }
+      ]
+    },
+    {
+      "action_type": 2005,
+      "category": "effect",
+      "effect_ports": true,
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "exec",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "control_type",
+          "required": true,
+          "type": "number"
+        },
+        {
+          "name": "duration",
+          "type": "number"
+        },
+        {
+          "name": "duration_turns",
+          "type": "number"
+        }
+      ],
+      "module": "actions.action_control",
+      "name": "施加控制",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "any"
+        },
+        {
+          "name": "result",
+          "type": "any"
+        },
+        {
+          "name": "cast_interrupted",
+          "type": "bool"
+        },
+        {
+          "name": "control_applied",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "action_type": 2006,
+      "category": "effect",
+      "effect_ports": true,
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "exec",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "duration",
+          "type": "number"
+        },
+        {
+          "name": "shield_id",
+          "type": "number"
+        },
+        {
+          "name": "value",
+          "required": true,
+          "type": "number"
+        }
+      ],
+      "module": "actions.action_add_shield",
+      "name": "添加护盾",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "number"
+        },
+        {
+          "name": "result",
+          "type": "number"
+        },
+        {
+          "name": "shield_value",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "action_type": 2007,
+      "category": "effect",
+      "effect_ports": true,
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "exec",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "attribute",
+          "type": "string"
+        },
+        {
+          "name": "value",
+          "type": "number"
+        }
+      ],
+      "module": "actions.action_modify_attribute",
+      "name": "修改属性",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "any"
+        },
+        {
+          "name": "result",
+          "type": "any"
+        }
+      ]
+    },
+    {
+      "action_type": 2008,
+      "category": "effect",
+      "effect_ports": true,
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "exec",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "resource",
+          "type": "string"
+        },
+        {
+          "name": "value",
+          "type": "number"
+        }
+      ],
+      "module": "actions.action_modify_resource",
+      "name": "修改资源",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "any"
+        },
+        {
+          "name": "result",
+          "type": "any"
+        },
+        {
+          "name": "current_value",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "action_type": 2009,
+      "category": "effect",
+      "effect_ports": true,
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "exec",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "skill_id",
+          "required": true,
+          "type": "number"
+        }
+      ],
+      "module": "actions.action_trigger_skill",
+      "name": "触发技能",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "any"
+        },
+        {
+          "name": "result",
+          "type": "any"
+        },
+        {
+          "name": "skill_cast",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "action_type": 2010,
+      "category": "effect",
+      "effect_ports": true,
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "exec",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "duration",
+          "type": "number"
+        },
+        {
+          "name": "unit_id",
+          "type": "number"
+        }
+      ],
+      "module": "actions.action_summon",
+      "name": "召唤单位",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "any"
+        },
+        {
+          "name": "result",
+          "type": "any"
+        },
+        {
+          "name": "duration",
+          "type": "number"
+        },
+        {
+          "name": "entity_uuid",
+          "type": "entity"
+        },
+        {
+          "name": "summoned",
+          "type": "bool"
+        },
+        {
+          "name": "unit_id",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "action_type": 2011,
+      "category": "effect",
+      "effect_ports": true,
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "exec",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "distance",
+          "type": "number"
+        },
+        {
+          "name": "duration_ms",
+          "type": "number"
+        },
+        {
+          "name": "gap",
+          "type": "number"
+        },
+        {
+          "name": "interrupt",
+          "type": "bool"
+        },
+        {
+          "name": "move_type",
+          "type": "number"
+        }
+      ],
+      "module": "actions.action_move",
+      "name": "位移",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "any"
+        },
+        {
+          "name": "result",
+          "type": "any"
+        },
+        {
+          "name": "cast_interrupted",
+          "type": "bool"
+        },
+        {
+          "name": "distance",
+          "type": "number"
+        },
+        {
+          "name": "moved",
+          "type": "bool"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "action_type": 2012,
+      "category": "effect",
+      "effect_ports": true,
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "exec",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "hp_percent",
+          "type": "number"
+        }
+      ],
+      "module": "actions.action_revive",
+      "name": "复活",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "any"
+        },
+        {
+          "name": "result",
+          "type": "any"
+        },
+        {
+          "name": "hp_value",
+          "type": "number"
+        },
+        {
+          "name": "revive_success",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "action_type": 2013,
+      "category": "effect",
+      "effect_ports": true,
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "exec",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "force",
+          "type": "bool"
+        }
+      ],
+      "module": "actions.action_interrupt_cast",
+      "name": "打断施法",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "any"
+        },
+        {
+          "name": "result",
+          "type": "any"
+        },
+        {
+          "name": "interrupted",
+          "type": "bool"
+        },
+        {
+          "name": "skill_id",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "action_type": 2014,
+      "category": "effect",
+      "effect_ports": true,
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "exec",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "op",
+          "type": "string"
+        },
+        {
+          "name": "value",
+          "required": true,
+          "type": "number"
+        }
+      ],
+      "module": "actions.action_modify_damage",
+      "name": "改写本次伤害",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "number"
+        },
+        {
+          "name": "result",
+          "type": "number"
+        },
+        {
+          "name": "before",
+          "type": "number"
+        },
+        {
+          "name": "damage",
+          "type": "number"
+        },
+        {
+          "name": "modified",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "action_type": 7000,
+      "category": "const",
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "pure",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "value",
+          "type": "number"
+        }
+      ],
+      "module": "actions.action_const_number",
+      "name": "数值常量",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "number"
+        },
+        {
+          "name": "result",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "action_type": 7001,
+      "category": "const",
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "pure",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "value",
+          "type": "bool"
+        }
+      ],
+      "module": "actions.action_const_boolean",
+      "name": "布尔常量",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "bool"
+        },
+        {
+          "name": "result",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "action_type": 7002,
+      "category": "const",
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "pure",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "value",
+          "type": "string"
+        }
+      ],
+      "module": "actions.action_const_string",
+      "name": "字符串常量",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "string"
+        },
+        {
+          "name": "result",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "action_type": 7010,
+      "category": "value",
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "pure",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "attribute",
+          "type": "string"
+        }
+      ],
+      "module": "actions.action_value_entity_attr",
+      "name": "读取实体属性",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "number"
+        },
+        {
+          "name": "result",
+          "type": "number"
+        },
+        {
+          "name": "entity_uuid",
+          "type": "entity"
+        }
+      ]
+    },
+    {
+      "action_type": 7011,
+      "category": "value",
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "pure",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "attribute",
+          "type": "string"
+        }
+      ],
+      "module": "actions.action_value_entity_attr_floor",
+      "name": "读取实体属性（取整）",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "number"
+        },
+        {
+          "name": "result",
+          "type": "number"
+        },
+        {
+          "name": "entity_uuid",
+          "type": "entity"
+        }
+      ]
+    },
+    {
+      "action_type": 7012,
+      "category": "value",
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "pure",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "edge",
+          "type": "bool"
+        }
+      ],
+      "module": "actions.action_value_distance",
+      "name": "距离",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "number"
+        },
+        {
+          "name": "result",
+          "type": "number"
+        },
+        {
+          "name": "target_uuid",
+          "type": "entity"
+        }
+      ]
+    },
+    {
+      "action_type": 7020,
+      "category": "value",
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "pure",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "field",
+          "type": "string"
+        },
+        {
+          "name": "row",
+          "type": "any"
+        },
+        {
+          "name": "table",
+          "type": "string"
+        }
+      ],
+      "module": "actions.action_value_config_attr",
+      "name": "读取配置属性",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "any"
+        },
+        {
+          "name": "result",
+          "type": "any"
+        }
+      ]
+    },
+    {
+      "action_type": 7030,
+      "category": "value",
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "pure",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "max",
+          "type": "number"
+        },
+        {
+          "name": "min",
+          "type": "number"
+        }
+      ],
+      "module": "actions.action_value_random",
+      "name": "随机数",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "number"
+        },
+        {
+          "name": "result",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "action_type": 7040,
+      "category": "context",
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "pure",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [],
+      "module": "actions.action_ctx_skill_id",
+      "name": "技能 ID",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "number"
+        },
+        {
+          "name": "result",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "action_type": 7041,
+      "category": "context",
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "pure",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [],
+      "module": "actions.action_ctx_skill_level",
+      "name": "技能等级",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "number"
+        },
+        {
+          "name": "result",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "action_type": 7042,
+      "category": "context",
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "pure",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [],
+      "module": "actions.action_ctx_step_index",
+      "name": "执行步序",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "number"
+        },
+        {
+          "name": "result",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "action_type": 7043,
+      "category": "context",
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "pure",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [],
+      "module": "actions.action_ctx_prev_value",
+      "name": "上一步结果",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "any"
+        },
+        {
+          "name": "result",
+          "type": "any"
+        }
+      ]
+    },
+    {
+      "action_type": 7044,
+      "category": "context",
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "pure",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [],
+      "module": "actions.action_ctx_entry",
+      "name": "执行上下文",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "any"
+        },
+        {
+          "name": "result",
+          "type": "any"
+        },
+        {
+          "name": "caster",
+          "type": "entity"
+        },
+        {
+          "name": "critical",
+          "type": "bool"
+        },
+        {
+          "name": "damage",
+          "type": "number"
+        },
+        {
+          "name": "event_entity",
+          "type": "entity"
+        },
+        {
+          "name": "event_source",
+          "type": "entity"
+        },
+        {
+          "name": "loop_index",
+          "type": "number"
+        },
+        {
+          "name": "skill_id",
+          "type": "number"
+        },
+        {
+          "name": "skill_level",
+          "type": "number"
+        },
+        {
+          "name": "status_id",
+          "type": "number"
+        },
+        {
+          "name": "target",
+          "type": "entity"
+        },
+        {
+          "name": "targets",
+          "type": "entity_list"
+        },
+        {
+          "name": "tick_count",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "action_type": 7100,
+      "category": "math",
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "pure",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "a",
+          "type": "number"
+        },
+        {
+          "name": "b",
+          "type": "number"
+        }
+      ],
+      "module": "actions.action_math_add",
+      "name": "加",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "number"
+        },
+        {
+          "name": "result",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "action_type": 7101,
+      "category": "math",
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "pure",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "a",
+          "type": "number"
+        },
+        {
+          "name": "b",
+          "type": "number"
+        }
+      ],
+      "module": "actions.action_math_sub",
+      "name": "减",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "number"
+        },
+        {
+          "name": "result",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "action_type": 7102,
+      "category": "math",
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "pure",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "a",
+          "type": "number"
+        },
+        {
+          "name": "b",
+          "type": "number"
+        }
+      ],
+      "module": "actions.action_math_mul",
+      "name": "乘",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "number"
+        },
+        {
+          "name": "result",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "action_type": 7103,
+      "category": "math",
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "pure",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "a",
+          "type": "number"
+        },
+        {
+          "name": "b",
+          "type": "number"
+        }
+      ],
+      "module": "actions.action_math_div",
+      "name": "除（向下取整）",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "number"
+        },
+        {
+          "name": "result",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "action_type": 7104,
+      "category": "math",
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "pure",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "max",
+          "type": "number"
+        },
+        {
+          "name": "min",
+          "type": "number"
+        },
+        {
+          "name": "x",
+          "type": "number"
+        }
+      ],
+      "module": "actions.action_math_clamp",
+      "name": "区间截断",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "number"
+        },
+        {
+          "name": "result",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "action_type": 7105,
+      "category": "math",
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "pure",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "a",
+          "type": "number"
+        },
+        {
+          "name": "b",
+          "type": "number"
+        }
+      ],
+      "module": "actions.action_math_min",
+      "name": "最小值",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "number"
+        },
+        {
+          "name": "result",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "action_type": 7106,
+      "category": "math",
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "pure",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "a",
+          "type": "number"
+        },
+        {
+          "name": "b",
+          "type": "number"
+        }
+      ],
+      "module": "actions.action_math_max",
+      "name": "最大值",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "number"
+        },
+        {
+          "name": "result",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "action_type": 7107,
+      "category": "math",
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "pure",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "a",
+          "type": "number"
+        },
+        {
+          "name": "b",
+          "type": "number"
+        },
+        {
+          "name": "op",
+          "type": "any"
+        }
+      ],
+      "module": "actions.action_math_compare",
+      "name": "比较",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "bool"
+        },
+        {
+          "name": "result",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "action_type": 7200,
+      "category": "logic",
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "pure",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "a",
+          "type": "bool"
+        },
+        {
+          "name": "b",
+          "type": "bool"
+        }
+      ],
+      "module": "actions.action_logic_and",
+      "name": "与",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "bool"
+        },
+        {
+          "name": "result",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "action_type": 7201,
+      "category": "logic",
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "pure",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "a",
+          "type": "bool"
+        },
+        {
+          "name": "b",
+          "type": "bool"
+        }
+      ],
+      "module": "actions.action_logic_or",
+      "name": "或",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "bool"
+        },
+        {
+          "name": "result",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "action_type": 7202,
+      "category": "logic",
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "pure",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "x",
+          "type": "bool"
+        }
+      ],
+      "module": "actions.action_logic_not",
+      "name": "非",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "bool"
+        },
+        {
+          "name": "result",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "action_type": 7203,
+      "category": "logic",
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "pure",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "a",
+          "optional": true,
+          "type": "any"
+        },
+        {
+          "name": "b",
+          "optional": true,
+          "type": "any"
+        },
+        {
+          "name": "cond",
+          "type": "bool"
+        }
+      ],
+      "module": "actions.action_logic_select",
+      "name": "条件选择",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "any"
+        },
+        {
+          "name": "result",
+          "type": "any"
+        }
+      ]
+    },
+    {
+      "action_type": 7300,
+      "category": "space",
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "pure",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "aim",
+          "type": "any"
+        },
+        {
+          "name": "angle",
+          "type": "number"
+        },
+        {
+          "name": "block_if_empty",
+          "type": "bool"
+        },
+        {
+          "name": "camp",
+          "type": "string"
+        },
+        {
+          "name": "center",
+          "type": "any"
+        },
+        {
+          "name": "exclude_self",
+          "type": "bool"
+        },
+        {
+          "name": "hp_pct_max",
+          "type": "number"
+        },
+        {
+          "name": "hp_pct_min",
+          "type": "number"
+        },
+        {
+          "name": "include_dead",
+          "type": "bool"
+        },
+        {
+          "name": "length",
+          "type": "number"
+        },
+        {
+          "name": "max_count",
+          "type": "number"
+        },
+        {
+          "name": "radius",
+          "type": "number"
+        },
+        {
+          "name": "range",
+          "type": "number"
+        },
+        {
+          "name": "shape",
+          "type": "string"
+        },
+        {
+          "name": "sort",
+          "type": "any"
+        },
+        {
+          "name": "status_id",
+          "type": "number"
+        },
+        {
+          "name": "width",
+          "type": "number"
+        }
+      ],
+      "module": "actions.action_select_targets",
+      "name": "选目标",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "number"
+        },
+        {
+          "name": "result",
+          "type": "number"
+        },
+        {
+          "name": "count",
+          "type": "number"
+        },
+        {
+          "name": "first",
+          "type": "entity"
+        },
+        {
+          "name": "targets",
+          "type": "entity_list"
+        }
+      ]
+    },
+    {
+      "action_type": 7400,
+      "category": "variable",
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "pure",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "default",
+          "type": "any"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "scope",
+          "type": "string"
+        }
+      ],
+      "module": "actions.action_var_get",
+      "name": "读变量",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "any"
+        },
+        {
+          "name": "result",
+          "type": "any"
+        }
+      ]
+    },
+    {
+      "action_type": 7401,
+      "category": "variable",
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "exec",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "op",
+          "type": "string"
+        },
+        {
+          "name": "scope",
+          "type": "string"
+        },
+        {
+          "name": "value",
+          "required": true,
+          "type": "any"
+        }
+      ],
+      "module": "actions.action_var_set",
+      "name": "写变量",
+      "outputs": [
+        {
+          "name": "new_value",
+          "type": "any"
+        }
+      ]
+    },
+    {
+      "action_type": 7500,
+      "category": "list",
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "pure",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "alive_only",
+          "type": "bool"
+        },
+        {
+          "name": "list",
+          "type": "entity_list"
+        }
+      ],
+      "module": "actions.action_list_count",
+      "name": "列表数量",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "number"
+        },
+        {
+          "name": "result",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "action_type": 7501,
+      "category": "list",
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "pure",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "index",
+          "type": "number"
+        },
+        {
+          "name": "list",
+          "type": "entity_list"
+        }
+      ],
+      "module": "actions.action_list_get",
+      "name": "列表取第几个",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "entity"
+        },
+        {
+          "name": "result",
+          "type": "entity"
+        }
+      ]
+    },
+    {
+      "action_type": 7502,
+      "category": "list",
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "pure",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "item",
+          "type": "entity"
+        },
+        {
+          "name": "list",
+          "type": "entity_list"
+        }
+      ],
+      "module": "actions.action_list_contains",
+      "name": "列表包含",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "bool"
+        },
+        {
+          "name": "result",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "action_type": 7503,
+      "category": "list",
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "pure",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "aim",
+          "type": "any"
+        },
+        {
+          "name": "angle",
+          "type": "number"
+        },
+        {
+          "name": "block_if_empty",
+          "type": "bool"
+        },
+        {
+          "name": "camp",
+          "type": "string"
+        },
+        {
+          "name": "center",
+          "type": "any"
+        },
+        {
+          "name": "exclude_self",
+          "type": "bool"
+        },
+        {
+          "name": "hp_pct_max",
+          "type": "number"
+        },
+        {
+          "name": "hp_pct_min",
+          "type": "number"
+        },
+        {
+          "name": "include_dead",
+          "type": "bool"
+        },
+        {
+          "name": "length",
+          "type": "number"
+        },
+        {
+          "name": "list",
+          "type": "entity_list"
+        },
+        {
+          "name": "max_count",
+          "type": "number"
+        },
+        {
+          "name": "radius",
+          "type": "number"
+        },
+        {
+          "name": "range",
+          "type": "number"
+        },
+        {
+          "name": "shape",
+          "type": "string"
+        },
+        {
+          "name": "sort",
+          "type": "any"
+        },
+        {
+          "name": "status_id",
+          "type": "number"
+        },
+        {
+          "name": "width",
+          "type": "number"
+        }
+      ],
+      "module": "actions.action_list_filter",
+      "name": "列表筛选排序",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "number"
+        },
+        {
+          "name": "result",
+          "type": "number"
+        },
+        {
+          "name": "count",
+          "type": "number"
+        },
+        {
+          "name": "first",
+          "type": "entity"
+        },
+        {
+          "name": "targets",
+          "type": "entity_list"
+        }
+      ]
+    },
+    {
+      "action_type": 7504,
+      "category": "list",
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "pure",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "a",
+          "type": "entity_list"
+        },
+        {
+          "name": "b",
+          "type": "entity_list"
+        },
+        {
+          "name": "unique",
+          "type": "bool"
+        }
+      ],
+      "module": "actions.action_list_merge",
+      "name": "列表合并",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "number"
+        },
+        {
+          "name": "result",
+          "type": "number"
+        },
+        {
+          "name": "count",
+          "type": "number"
+        },
+        {
+          "name": "first",
+          "type": "entity"
+        },
+        {
+          "name": "targets",
+          "type": "entity_list"
+        }
+      ]
+    },
+    {
+      "action_type": 7505,
+      "category": "list",
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "pure",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "list",
+          "type": "entity_list"
+        },
+        {
+          "name": "remove",
+          "type": "entity_list"
+        }
+      ],
+      "module": "actions.action_list_exclude",
+      "name": "列表排除",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "number"
+        },
+        {
+          "name": "result",
+          "type": "number"
+        },
+        {
+          "name": "count",
+          "type": "number"
+        },
+        {
+          "name": "first",
+          "type": "entity"
+        },
+        {
+          "name": "targets",
+          "type": "entity_list"
+        }
+      ]
+    },
+    {
+      "action_type": 8000,
+      "category": "flow",
+      "exec_default_output": "true",
+      "exec_input": true,
+      "exec_kind": "pure",
+      "exec_outputs": [
+        "true",
+        "false"
+      ],
+      "inputs": [
+        {
+          "name": "condition",
+          "type": "any"
+        }
+      ],
+      "module": "actions.action_branch_if",
+      "name": "条件分支",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "bool"
+        },
+        {
+          "name": "result",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "action_type": 8001,
+      "category": "flow",
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "pure",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [],
+      "module": "actions.action_branch_sequence",
+      "name": "顺序执行",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "any"
+        },
+        {
+          "name": "result",
+          "type": "any"
+        },
+        {
+          "name": "completed",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "action_type": 8002,
+      "category": "flow",
+      "exec_default_output": "done",
+      "exec_input": true,
+      "exec_kind": "exec",
+      "exec_outputs": [
+        "body",
+        "done"
+      ],
+      "inputs": [
+        {
+          "name": "count",
+          "type": "number"
+        },
+        {
+          "name": "include_dead",
+          "type": "bool"
+        },
+        {
+          "name": "select",
+          "type": "any"
+        },
+        {
+          "name": "targets",
+          "type": "entity_list"
+        }
+      ],
+      "module": "actions.action_loop_foreach",
+      "name": "循环",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "number"
+        },
+        {
+          "name": "result",
+          "type": "number"
+        },
+        {
+          "name": "completed",
+          "type": "bool"
+        },
+        {
+          "name": "count",
+          "type": "number"
+        },
+        {
+          "name": "index",
+          "type": "number"
+        },
+        {
+          "name": "item",
+          "type": "entity"
+        },
+        {
+          "name": "targets",
+          "type": "entity_list"
+        }
+      ]
+    },
+    {
+      "action_type": 9000,
+      "category": "vfx",
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "exec",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "effect_id",
+          "type": "any"
+        },
+        {
+          "name": "point",
+          "type": "any"
+        }
+      ],
+      "module": "actions.action_vfx_play_effect",
+      "name": "播放特效",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "any"
+        },
+        {
+          "name": "result",
+          "type": "any"
+        },
+        {
+          "name": "effect_id",
+          "type": "any"
+        },
+        {
+          "name": "played",
+          "type": "bool"
+        },
+        {
+          "name": "point",
+          "type": "any"
+        },
+        {
+          "name": "target_uuid",
+          "type": "entity"
+        }
+      ]
+    },
+    {
+      "action_type": 9001,
+      "category": "vfx",
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "exec",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "sound_id",
+          "type": "any"
+        }
+      ],
+      "module": "actions.action_vfx_play_sound",
+      "name": "播放音效",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "any"
+        },
+        {
+          "name": "result",
+          "type": "any"
+        },
+        {
+          "name": "played",
+          "type": "bool"
+        },
+        {
+          "name": "sound_id",
+          "type": "any"
+        }
+      ]
+    },
+    {
+      "action_type": 9002,
+      "category": "vfx",
+      "exec_default_output": "out",
+      "exec_input": true,
+      "exec_kind": "exec",
+      "exec_outputs": [
+        "out"
+      ],
+      "inputs": [
+        {
+          "name": "animation_id",
+          "type": "any"
+        }
+      ],
+      "module": "actions.action_vfx_play_animation",
+      "name": "播放动画",
+      "outputs": [
+        {
+          "name": "value",
+          "type": "any"
+        },
+        {
+          "name": "result",
+          "type": "any"
+        },
+        {
+          "name": "animation_id",
+          "type": "any"
+        },
+        {
+          "name": "played",
+          "type": "bool"
+        },
+        {
+          "name": "target_uuid",
+          "type": "entity"
+        }
+      ]
+    }
+  ],
+  "rules": [
+    "输出 value / result 是节点的主值（触发器根节点、7401 写变量没有）；放在 exec 链上时主值为 false 会拦下下游",
+    "连了 data 边的输入本次没收到值时，节点不执行并拦下下游（optional 端口除外）；没连线的输入取静态参数",
+    "required 输入必须连线或配静态值",
+    "一个输入只连一条线（optional 端口除外），分支汇合用 7203 条件选择（a / b 不限类型）",
+    "exec_kind = exec 的节点必须接在 exec 链上（效果、写变量、循环、表现 9000–9002）",
+    "触发器根节点只列本事件有值的输出；要取其余入口字段用 7044 执行上下文",
+    "target_uuid 输入：本节点的「目标」换成连进来的实体；target / entity 是枚举，不要连实体",
+    "7400 / 7401 的 name、scope 必须是静态参数；scope 为 local（默认，本次执行）/ cast（本次施法，引导各跳共用）/ unit（挂在单位上）",
+    "多出口节点的 exec 出边用 port 区分（节点的 exec_outputs），不写 port 时按 exec_default_output",
+    "8000 条件分支：true 出口条件成立时走，false 出口条件不成立时走；节点报错或缺值时都不走",
+    "8002 循环的 exec 出边用 port 区分 body / done；循环体只能从 done 离开"
+  ],
+  "types": [
+    "number",
+    "bool",
+    "string",
+    "entity",
+    "entity_list",
+    "any"
+  ],
+  "version": 1
+}

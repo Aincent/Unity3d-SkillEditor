@@ -33,6 +33,8 @@ namespace SkillEditor.GraphView
         private readonly Dictionary<string, Port> _paramInPorts = new Dictionary<string, Port>();
         private readonly Dictionary<string, ParamRowUi> _paramRows = new Dictionary<string, ParamRowUi>();
         private string _primaryOutputKey;
+        private readonly Dictionary<string, Port> _execOutputs = new Dictionary<string, Port>();
+        private string _execDefaultOutput;
 
         private const float NodeMinWidth = 260f;
         private const float NodeMaxWidth = 300f;
@@ -83,7 +85,8 @@ namespace SkillEditor.GraphView
                     continue;
                 }
 
-                var rowVisible = SkillNodeParamFormatter.IsParamVisible(Model, spec);
+                var rowVisible = SkillNodeParamFormatter.IsParamVisible(Model, spec)
+                                 && (!spec.Advanced || IsAdvancedRowShown(key, spec));
                 SetRowVisible(key, rowVisible);
                 if (!rowVisible)
                 {
@@ -230,10 +233,18 @@ namespace SkillEditor.GraphView
             titleContainer.style.paddingLeft = 2;
             titleContainer.style.paddingRight = 2;
 
-            ExecInput = CreatePort(Direction.Input, SkillPortRole.Exec, null, string.Empty, null);
-            titleContainer.Insert(0, CreateLeftSlot(ExecInput));
-            BindEdgeConnector(ExecInput);
-            SyncPortCap(ExecInput);
+            // 触发器根节点没有 exec 入口。
+            if (def == null || def.ExecInput)
+            {
+                ExecInput = CreatePort(Direction.Input, SkillPortRole.Exec, null, string.Empty, null);
+                titleContainer.Insert(0, CreateLeftSlot(ExecInput));
+                BindEdgeConnector(ExecInput);
+                SyncPortCap(ExecInput);
+            }
+            else
+            {
+                titleContainer.Insert(0, CreateLeftSlot(null));
+            }
 
             var titleLabel = titleContainer.Q<Label>();
             if (titleLabel != null)
@@ -254,22 +265,57 @@ namespace SkillEditor.GraphView
                 },
             };
 
-            if (def != null && !def.IsTrigger && ActionOutputRegistry.GetOutputs(def).Count > 0)
+            if (def != null && ActionOutputRegistry.GetOutputs(def).Count > 0)
             {
                 _primaryOutputKey = ActionOutputRegistry.GetDefaultOutputKey(def);
                 var portType = ActionOutputRegistry.ResolveOutputPortType(def, _primaryOutputKey);
                 PrimaryOutput = CreatePort(Direction.Output, SkillPortRole.DataOut, _primaryOutputKey, string.Empty, portType);
-                PrimaryOutput.tooltip = $"Return ({_primaryOutputKey})";
+                ((SkillPortMeta)PrimaryOutput.userData).Outputs = ActionOutputRegistry.GetOutputs(def);
+                PrimaryOutput.tooltip = $"Return ({_primaryOutputKey}: {PortTypes.Normalize(portType)})\n其他输出："
+                                        + string.Join(", ", ActionOutputRegistry.GetOutputs(def)
+                                            .Where(o => o.Key != _primaryOutputKey)
+                                            .Select(o => o.Key + ":" + PortTypes.Normalize(o.Type)));
                 rightGroup.Add(CreateRightSlot(PrimaryOutput));
                 BindEdgeConnector(PrimaryOutput);
                 SyncPortCap(PrimaryOutput);
             }
 
-            ExecOutput = CreatePort(Direction.Output, SkillPortRole.Exec, null, string.Empty, null);
-            rightGroup.Add(CreateRightSlot(ExecOutput));
+            // exec 出口：普通节点一个；8000 条件分支有 true / false，8002 循环有 body / done，各带一个小标签。
+            _execDefaultOutput = def?.ExecDefaultOutput;
+            var named = def != null && def.HasNamedExecOutputs;
+            var execNames = named ? def.ExecOutputs : new List<string> { null };
+            foreach (var execName in execNames)
+            {
+                var execPort = CreatePort(Direction.Output, SkillPortRole.Exec, null, string.Empty, null);
+                ((SkillPortMeta)execPort.userData).ExecPort = execName;
+                if (named)
+                {
+                    execPort.tooltip = execName switch
+                    {
+                        "body" => "body：对每一项执行一次（循环体只能从 done 离开）",
+                        "done" => "done：循环结束后执行一次",
+                        "true" => "true：条件成立时走",
+                        "false" => "false：条件不成立时走（节点报错或缺值时两个出口都不走）",
+                        _ => execName,
+                    };
+                    var tag = new Label(execName);
+                    tag.AddToClassList("skill-node-exec-port-label");
+                    tag.style.fontSize = 9;
+                    tag.style.marginLeft = 2;
+                    tag.style.marginRight = -4;
+                    tag.style.color = new StyleColor(new Color(0.85f, 0.9f, 0.95f));
+                    tag.pickingMode = PickingMode.Ignore;
+                    rightGroup.Add(tag);
+                }
+
+                rightGroup.Add(CreateRightSlot(execPort));
+                BindEdgeConnector(execPort);
+                SyncPortCap(execPort);
+                _execOutputs[execName ?? string.Empty] = execPort;
+                ExecOutput ??= execPort;
+            }
+
             titleContainer.Add(rightGroup);
-            BindEdgeConnector(ExecOutput);
-            SyncPortCap(ExecOutput);
         }
 
         private void BuildParamRows(ActionDefinition def)
@@ -284,16 +330,30 @@ namespace SkillEditor.GraphView
             {
                 var key = keys[i];
                 var spec = def.Params[key];
-                var typeName = spec?.Type ?? "string";
+                // 引脚类型用服务端端口类型（number / bool / string / entity / entity_list / any）。
+                var typeName = spec?.PinType ?? PortTypes.Any;
                 _paramOrder.Add(key);
 
                 var row = CreateNodeRow();
                 row.AddToClassList("skill-node-param-row");
+                if (!string.IsNullOrEmpty(spec?.Tip))
+                {
+                    row.tooltip = spec.Tip;
+                }
 
-                var inPort = CreatePort(Direction.Input, SkillPortRole.DataIn, key, string.Empty, typeName);
+                // 只能填静态值的参数（变量名、join、服务端没声明成端口的参数）不出输入引脚。
+                Port inPort = null;
+                if (spec == null || !spec.Static)
+                {
+                    inPort = CreatePort(Direction.Input, SkillPortRole.DataIn, key, string.Empty, typeName);
+                    inPort.tooltip = key + ": " + PortTypes.Normalize(typeName)
+                                     + (spec != null && spec.Required ? "（必填）" : string.Empty)
+                                     + (spec != null && spec.Optional ? "（可缺值）" : string.Empty);
+                    _paramInPorts[key] = inPort;
+                    BindEdgeConnector(inPort);
+                }
+
                 row.Add(CreateLeftSlot(inPort));
-                _paramInPorts[key] = inPort;
-                BindEdgeConnector(inPort);
 
                 var middle = CreateRowMiddle();
                 var rowUi = BuildParamRowUi(key, spec, middle);
@@ -318,7 +378,7 @@ namespace SkillEditor.GraphView
         private ParamRowUi BuildParamRowUi(string key, ActionParamSpec spec, VisualElement middle)
         {
             var displayName = ActionCatalogLoader.GetParamDisplayName(_definition, key);
-            var nameLabel = new Label(displayName + ": ");
+            var nameLabel = new Label(displayName + (spec != null && spec.Required ? "*: " : ": "));
             nameLabel.AddToClassList("skill-node-param-label");
             nameLabel.style.flexShrink = 0;
             middle.Add(nameLabel);
@@ -391,10 +451,24 @@ namespace SkillEditor.GraphView
         {
             var schema = _graphView?.Presenter?.Schema ?? new ActionCatalogSchema();
             var resolved = ParamSpecResolver.Resolve(spec, schema);
+            if (spec != null && spec.IsConnectOnly)
+            {
+                // 实体 / 实体列表没有可填的静态值，只能连线。
+                var hint = new Label("(连线)");
+                hint.AddToClassList("skill-node-linked-label");
+                hint.style.opacity = 0.6f;
+                host.Add(hint);
+                return;
+            }
+
             EnsureParamDefault(key, resolved);
 
             switch (resolved.Type)
             {
+                case "any":
+                case "json":
+                    BuildAnyInlineEditor(host, key);
+                    break;
                 case "bool":
                     var toggle = new Toggle { value = Convert.ToBoolean(GetParamValue(key)), focusable = true };
                     CompactInlineControl(toggle);
@@ -447,9 +521,102 @@ namespace SkillEditor.GraphView
             }
         }
 
+        /// <summary>
+        /// any / json：填什么存什么类型。能按 JSON 解析的（数字、true / false、{...}、[...]）按解析结果存，
+        /// 其余按字符串存；清空 = 不配这个参数。
+        /// </summary>
+        private void BuildAnyInlineEditor(VisualElement host, string key)
+        {
+            var current = GetParamValue(key);
+            var field = new TextField
+            {
+                value = current == null
+                    ? string.Empty
+                    : current is string text ? text : Newtonsoft.Json.JsonConvert.SerializeObject(current),
+                focusable = true,
+            };
+            CompactInlineControl(field);
+            RegisterInlineUndoOnFocus(field);
+            field.RegisterValueChangedCallback(evt => ApplyInlineParam(key, ParseAnyValue(evt.newValue)));
+            host.Add(field);
+        }
+
+        internal static object ParseAnyValue(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return null;
+            }
+
+            var trimmed = text.Trim();
+            var first = trimmed[0];
+            // 以 0 开头的多位数字（如 0101）按字符串存，不当数字解析。
+            var leadingZero = trimmed.Length > 1 && first == '0' && char.IsDigit(trimmed[1]);
+            var looksJson = !leadingZero
+                            && (first == '{' || first == '[' || first == '-' || char.IsDigit(first)
+                                || trimmed == "true" || trimmed == "false");
+            if (looksJson)
+            {
+                try
+                {
+                    var token = Newtonsoft.Json.Linq.JToken.Parse(trimmed);
+                    switch (token.Type)
+                    {
+                        case Newtonsoft.Json.Linq.JTokenType.Integer:
+                            return token.ToObject<long>();
+                        case Newtonsoft.Json.Linq.JTokenType.Float:
+                            return token.ToObject<double>();
+                        case Newtonsoft.Json.Linq.JTokenType.Boolean:
+                            return token.ToObject<bool>();
+                        case Newtonsoft.Json.Linq.JTokenType.Object:
+                        case Newtonsoft.Json.Linq.JTokenType.Array:
+                            return token;
+                    }
+                }
+                catch (Exception)
+                {
+                    // 还没输完或本来就是普通文本：按字符串存。
+                }
+            }
+
+            return trimmed;
+        }
+
+        /// <summary>不常用的参数行：选中节点、已连线、或已经填了值时才显示。</summary>
+        private bool IsAdvancedRowShown(string key, ActionParamSpec spec)
+        {
+            if (_graphView != null && _graphView.IsNodeSelected(this))
+            {
+                return true;
+            }
+
+            if (IsParamLinked(key))
+            {
+                return true;
+            }
+
+            var value = GetParamValue(key);
+            if (value == null || (value is string text && text.Length == 0))
+            {
+                return false;
+            }
+
+            return spec.Default == null
+                   || !string.Equals(
+                       ActionCatalogLoader.CoerceEnumKeyString(value),
+                       ActionCatalogLoader.CoerceEnumKeyString(spec.Default),
+                       StringComparison.Ordinal);
+        }
+
         private void EnsureParamDefault(string key, ResolvedParamSpec resolved)
         {
             if (Model.Params.ContainsKey(key))
+            {
+                return;
+            }
+
+            // 不常用的参数不主动写默认值：不配就是服务端默认行为。
+            if (resolved.Source != null && resolved.Source.Advanced)
             {
                 return;
             }
@@ -578,7 +745,14 @@ namespace SkillEditor.GraphView
 
         private void ApplyInlineParam(string key, object value)
         {
-            Model.Params[key] = value;
+            if (value == null)
+            {
+                Model.Params.Remove(key);
+            }
+            else
+            {
+                Model.Params[key] = value;
+            }
 
             if (_definition?.Params != null
                 && _definition.Params.Values.Any(s =>
@@ -745,7 +919,10 @@ namespace SkillEditor.GraphView
             var wireDrag = _graphView.WireDrag;
 
             SetPortPinVisible(ExecInput, SkillPinVisibility.ShouldShowExecPorts(graph, Model.Id, isSelected, wireDrag));
-            SetPortPinVisible(ExecOutput, SkillPinVisibility.ShouldShowExecPorts(graph, Model.Id, isSelected, wireDrag));
+            foreach (var execPort in _execOutputs.Values)
+            {
+                SetPortPinVisible(execPort, SkillPinVisibility.ShouldShowExecPorts(graph, Model.Id, isSelected, wireDrag));
+            }
 
             foreach (var key in _paramOrder)
             {
@@ -797,7 +974,7 @@ namespace SkillEditor.GraphView
         {
             if (edge.EdgeKind == SkillEdgeKind.Exec)
             {
-                return isOutput ? ExecOutput : ExecInput;
+                return isOutput ? FindExecOutput(edge.Port) : ExecInput;
             }
 
             if (isOutput)
@@ -821,10 +998,28 @@ namespace SkillEditor.GraphView
             return null;
         }
 
+        /// <summary>
+        /// exec 出口：普通节点只有一个；多出口节点按 port 找，没写 port 的边按服务端默认出口（8000 = true，8002 = done）。
+        /// </summary>
+        public Port FindExecOutput(string port)
+        {
+            if (_execOutputs.Count <= 1)
+            {
+                return ExecOutput;
+            }
+
+            if (!string.IsNullOrEmpty(port) && _execOutputs.TryGetValue(port, out var named))
+            {
+                return named;
+            }
+
+            return _execOutputs.TryGetValue(_execDefaultOutput ?? "done", out var fallback) ? fallback : ExecOutput;
+        }
+
         public IEnumerable<Port> AllPorts()
         {
             if (ExecInput != null) yield return ExecInput;
-            if (ExecOutput != null) yield return ExecOutput;
+            foreach (var execPort in _execOutputs.Values) yield return execPort;
             if (PrimaryOutput != null) yield return PrimaryOutput;
             foreach (var p in _paramInPorts.Values) yield return p;
         }

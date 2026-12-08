@@ -10,18 +10,91 @@ namespace SkillEditor.Data
     /// </summary>
     public static class ActionOutputRegistry
     {
-        private static readonly HashSet<int> TriggerTypes = new HashSet<int>
-        {
-            100, 101, 102, 103, 104, 105, 106, 107, 108,
-        };
+        /// <summary>触发器根节点：编号小于 1000（combat_constant.lua 的 TRIGGER_CLS，100–113）。</summary>
+        public static bool IsTriggerType(int actionType) => actionType > 0 && actionType < 1000;
 
-        public static bool IsTriggerType(int actionType) => TriggerTypes.Contains(actionType);
+        /// <summary>
+        /// 输出列表以契约为准：节点自己的输出 + 效果节点的通用输出（targets / target_count / hits / target_uuid）。
+        /// 默认出口：catalog 标了 default 且契约里还有的那个；否则 result；没有主值的节点（触发器、写变量）取 target 或第一个。
+        /// </summary>
+        public static void ApplyContractOutputs(ActionDefinition def, ContractNode node, NodeContract contract)
+        {
+            if (def == null || node == null)
+            {
+                return;
+            }
+
+            string preferred = null;
+            foreach (var old in def.Outputs ?? new List<ActionOutputSpec>())
+            {
+                if (old != null && old.Default)
+                {
+                    preferred = old.Key;
+                    break;
+                }
+            }
+
+            if (string.IsNullOrEmpty(preferred) && !string.IsNullOrWhiteSpace(def.PrimaryOutputKey))
+            {
+                preferred = def.PrimaryOutputKey.Trim();
+            }
+
+            var list = new List<ActionOutputSpec>();
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            void Add(ContractPort port)
+            {
+                if (port == null || string.IsNullOrEmpty(port.Name) || !seen.Add(port.Name))
+                {
+                    return;
+                }
+
+                list.Add(new ActionOutputSpec { Key = port.Name, Type = port.Type ?? PortTypes.Any });
+            }
+
+            foreach (var port in node.Outputs ?? new List<ContractPort>())
+            {
+                Add(port);
+            }
+
+            if (node.EffectPorts && contract?.EffectOutputs != null)
+            {
+                foreach (var port in contract.EffectOutputs)
+                {
+                    Add(port);
+                }
+            }
+
+            def.NoValue = !seen.Contains("value") && !seen.Contains("result");
+            def.Outputs = list;
+            if (list.Count == 0)
+            {
+                return;
+            }
+
+            ActionOutputSpec chosen = null;
+            foreach (var key in new[] { preferred, "result", "value", "target", "new_value" })
+            {
+                if (string.IsNullOrEmpty(key))
+                {
+                    continue;
+                }
+
+                chosen = list.Find(o => string.Equals(o.Key, key, StringComparison.Ordinal));
+                if (chosen != null)
+                {
+                    break;
+                }
+            }
+
+            (chosen ?? list[0]).Default = true;
+        }
 
         /// <summary>加载 catalog 后调用，将 output_keys / primary_output_key 转为 outputs[]。</summary>
         public static void NormalizeDefinitionOutputs(ActionDefinition def)
         {
-            if (def == null || IsTriggerType(def.ActionType))
+            if (def == null || def.InContract)
             {
+                // 契约节点的输出由 ApplyContractOutputs 填好，不再推断。
                 return;
             }
 
@@ -42,7 +115,7 @@ namespace SkillEditor.Data
 
         public static IReadOnlyList<ActionOutputSpec> GetOutputs(ActionDefinition def)
         {
-            if (def == null || IsTriggerType(def.ActionType))
+            if (def == null)
             {
                 return Array.Empty<ActionOutputSpec>();
             }

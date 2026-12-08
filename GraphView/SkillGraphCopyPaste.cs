@@ -118,7 +118,13 @@ namespace SkillEditor.GraphView
                 var mapped = CloneEdge(edge);
                 mapped.FromId = fromId;
                 mapped.ToId = toId;
-                graphView.ConnectModelEdge(mapped);
+                // 画面上能连出来的边才进模型（连不出来 = 目标没有这个引脚）。
+                if (graphView.ConnectModelEdge(mapped)
+                    && graphView.PresenterGraph != null
+                    && !graphView.PresenterGraph.Edges.Contains(mapped))
+                {
+                    graphView.PresenterGraph.Edges.Add(mapped);
+                }
             }
 
             graphView.SetRebuilding(false);
@@ -151,6 +157,7 @@ namespace SkillEditor.GraphView
                 EdgeKind = source.EdgeKind,
                 ToParam = source.ToParam,
                 SourceParam = source.SourceParam,
+                Port = source.Port,
             };
         }
     }

@@ -13,6 +13,11 @@ namespace SkillEditor.GraphView
         public Dictionary<int, ActionDefinition> Catalog { get; private set; } = new Dictionary<int, ActionDefinition>();
         public ActionCatalogSchema Schema { get; private set; } = new ActionCatalogSchema();
 
+        /// <summary>服务端节点契约（Config/skill_graph_nodes.json）；文件不存在时为 null。</summary>
+        public NodeContract Contract { get; private set; }
+
+        public const string ContractFileName = "skill_graph_nodes.json";
+
         private readonly ExcelSkillRepository _excelRepo = new ExcelSkillRepository();
         private bool _suspendUndoRecording;
 
@@ -30,6 +35,9 @@ namespace SkillEditor.GraphView
             }
 
             var bundle = ActionCatalogLoader.LoadBundleFromFile(fullPath);
+            var contractPath = Path.Combine(Path.GetDirectoryName(fullPath) ?? string.Empty, ContractFileName);
+            Contract = File.Exists(contractPath) ? NodeContract.LoadFromFile(contractPath) : null;
+            ActionCatalogLoader.ApplyContract(bundle, Contract);
             Catalog = bundle.ByType;
             Schema = bundle.Schema ?? new ActionCatalogSchema();
         }
@@ -146,6 +154,12 @@ namespace SkillEditor.GraphView
             SkillSerializer.ExportGraphJson(Graph, path, pretty: true, includeLayout: includeLayout);
         }
 
+        public void ExportCase(string path)
+        {
+            SkillGraphMigrator.DeduplicateDataLinks(Graph, Catalog);
+            File.WriteAllText(path, SkillCaseExporter.ToLuaCase(Graph));
+        }
+
         public void QuickSave(string path)
         {
             var dir = Path.GetDirectoryName(path);
@@ -159,7 +173,7 @@ namespace SkillEditor.GraphView
 
         public ValidationResult Validate()
         {
-            return SkillValidator.ValidateGraph(Graph, Catalog, Schema);
+            return SkillValidator.ValidateGraph(Graph, Catalog, Schema, Contract);
         }
 
         public List<string> Simulate(SkillGraphExecutor.RuntimeContext context)

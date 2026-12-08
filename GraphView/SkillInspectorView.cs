@@ -153,7 +153,7 @@ namespace SkillEditor.GraphView
             var inLabel = link.ToParam ?? string.Empty;
             if (toDef?.Params != null && toDef.Params.TryGetValue(inLabel, out var inSpec))
             {
-                _content.Add(new Label($"In: {inLabel} ({inSpec.Type})") { style = { marginTop = 6 } });
+                _content.Add(new Label($"In: {inLabel} ({inSpec.PinType})") { style = { marginTop = 6 } });
             }
             else
             {
@@ -217,11 +217,61 @@ namespace SkillEditor.GraphView
         {
             var schema = _presenter?.Schema ?? new ActionCatalogSchema();
             var resolved = ParamSpecResolver.Resolve(spec, schema);
-            EnsureParamDefault(model, key, resolved);
-
             var label = ActionCatalogLoader.GetParamDisplayName(def, key);
+            if (spec != null && spec.Required)
+            {
+                label += " *";
+            }
+
+            if (spec != null && spec.IsConnectOnly)
+            {
+                // 实体 / 实体列表只能连线。
+                _content.Add(new Label($"{label}: {spec.PinType}（只能连线）")
+                {
+                    tooltip = spec.Tip,
+                    style = { opacity = 0.7f, marginTop = 2, marginBottom = 2 },
+                });
+                return;
+            }
+
+            EnsureParamDefault(model, key, resolved);
+            var firstNew = _content.childCount;
+            DrawParamEditor(model, def, key, spec, resolved, label);
+            if (!string.IsNullOrEmpty(spec?.Tip))
+            {
+                for (var i = firstNew; i < _content.childCount; i++)
+                {
+                    _content[i].tooltip = spec.Tip;
+                }
+            }
+        }
+
+        private void DrawParamEditor(
+            SkillNode model,
+            ActionDefinition def,
+            string key,
+            ActionParamSpec spec,
+            ResolvedParamSpec resolved,
+            string label)
+        {
             switch (resolved.Type)
             {
+                case "any":
+                case "json":
+                    var current = Get(model, key);
+                    var anyField = new TextField(label)
+                    {
+                        value = current == null
+                            ? string.Empty
+                            : current is string currentText
+                                ? currentText
+                                : Newtonsoft.Json.JsonConvert.SerializeObject(current),
+                    };
+                    RegisterParamUndoOnFocus(anyField);
+                    anyField.RegisterValueChangedCallback(evt =>
+                        ApplyParamChange(model, def, key, SkillNodeView.ParseAnyValue(evt.newValue)));
+                    _content.Add(anyField);
+                    break;
                 case "bool":
                     var toggle = new Toggle(label) { value = Convert.ToBoolean(Get(model, key)) };
                     toggle.RegisterValueChangedCallback(evt =>
@@ -270,6 +320,12 @@ namespace SkillEditor.GraphView
         private static void EnsureParamDefault(SkillNode model, string key, ResolvedParamSpec resolved)
         {
             if (model.Params.ContainsKey(key))
+            {
+                return;
+            }
+
+            // 不常用的参数不主动写默认值：不配就是服务端默认行为。
+            if (resolved.Source != null && resolved.Source.Advanced)
             {
                 return;
             }
@@ -381,6 +437,12 @@ namespace SkillEditor.GraphView
 
         private static void Set(SkillNode model, string key, object value)
         {
+            if (value == null)
+            {
+                model.Params.Remove(key);
+                return;
+            }
+
             model.Params[key] = value;
         }
 

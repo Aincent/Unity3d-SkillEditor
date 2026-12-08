@@ -30,11 +30,16 @@ namespace SkillEditor.Data
                     {
                         Id = n.Id,
                         ActionType = n.ActionType,
-                        Params = new Dictionary<string, object>(n.Params),
+                        Params = ExportParams(n.Params, keepEmptyText: n.ActionType == 7002),
                     })
                     .ToList(),
                 Exec = SkillGraphTopology.BuildExecEdgeOrder(graph)
-                    .Select(pair => new ExecEdgeDto { From = pair.From, To = pair.To })
+                    .Select(pair => new ExecEdgeDto
+                    {
+                        From = pair.From,
+                        To = pair.To,
+                        Port = graph.FindExecEdge(pair.From, pair.To)?.Port,
+                    })
                     .ToList(),
                 Data = graph.Edges
                     .Where(e => e.EdgeKind == SkillEdgeKind.Data)
@@ -132,6 +137,7 @@ namespace SkillEditor.Data
                         FromId = fromId,
                         ToId = toId,
                         EdgeKind = SkillEdgeKind.Exec,
+                        Port = string.IsNullOrWhiteSpace(raw.Port) ? null : raw.Port.Trim(),
                     });
                 }
             }
@@ -171,6 +177,31 @@ namespace SkillEditor.Data
             }
 
             return graph;
+        }
+
+        /// <summary>
+        /// 导出时去掉 null 和空字符串的参数：服务端「没配」和「配了空串」不是一回事
+        /// （required 检查、读变量 default、target_uuid 等都按有没有这个键判断）。
+        /// </summary>
+        private static Dictionary<string, object> ExportParams(Dictionary<string, object> source, bool keepEmptyText)
+        {
+            var result = new Dictionary<string, object>();
+            if (source == null)
+            {
+                return result;
+            }
+
+            foreach (var pair in source)
+            {
+                if (pair.Value == null || (!keepEmptyText && pair.Value is string text && text.Length == 0))
+                {
+                    continue;
+                }
+
+                result[pair.Key] = pair.Value;
+            }
+
+            return result;
         }
 
         public static SkillGraph ImportGraphJson(string json)

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SkillEditor.Data;
 
 namespace SkillEditor.GraphView
 {
@@ -10,27 +11,50 @@ namespace SkillEditor.GraphView
             "int", "number", "float", "double",
         };
 
+        /// <summary>端口类型兼容（规则同服务端 node_ports.compatible：any 通配，entity 可接 entity_list）。</summary>
         public static bool AreDataTypesCompatible(string sourceType, string targetType)
         {
-            var source = Normalize(sourceType);
-            var target = Normalize(targetType);
+            return PortTypes.Compatible(sourceType, targetType);
+        }
 
-            if (string.IsNullOrEmpty(source) || string.IsNullOrEmpty(target))
+        /// <summary>
+        /// 从 Return 引脚连到某个输入时用哪个输出：优先默认出口，类型不符时取第一个类型相符的；都不符返回 null。
+        /// 实体不能连到枚举输入 target / entity（要连 target_uuid）。
+        /// </summary>
+        public static string PickOutputKey(SkillPortMeta from, SkillPortMeta to)
+        {
+            if (from == null || to == null)
             {
-                return true;
+                return null;
             }
 
-            if (string.Equals(source, target, StringComparison.OrdinalIgnoreCase))
+            bool Fits(string outType)
             {
-                return true;
+                if (PortTypes.IsChoiceInput(to.ParamKey) && PortTypes.IsEntityType(outType))
+                {
+                    return false;
+                }
+
+                return PortTypes.Compatible(outType, to.ParamType);
             }
 
-            if (NumericTypes.Contains(source) && NumericTypes.Contains(target))
+            if (Fits(from.ParamType))
             {
-                return true;
+                return from.ParamKey;
             }
 
-            return false;
+            if (from.Outputs != null)
+            {
+                foreach (var spec in from.Outputs)
+                {
+                    if (spec != null && Fits(spec.Type))
+                    {
+                        return spec.Key;
+                    }
+                }
+            }
+
+            return null;
         }
 
         public static Type ToPortSystemType(string paramType)

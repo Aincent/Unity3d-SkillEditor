@@ -24,6 +24,13 @@ namespace SkillEditor.GraphView
                 case "ValueNode": return new Color(0.2f, 0.45f, 0.3f);
                 case "Condition": return new Color(0.5f, 0.45f, 0.15f);
                 case "State": return new Color(0.35f, 0.2f, 0.5f);
+                case "Math":
+                case "Logic": return new Color(0.2f, 0.42f, 0.42f);
+                case "Space":
+                case "List": return new Color(0.42f, 0.3f, 0.5f);
+                case "Variable": return new Color(0.5f, 0.32f, 0.18f);
+                case "Branch": return new Color(0.36f, 0.36f, 0.4f);
+                case "VFX Point": return new Color(0.45f, 0.25f, 0.4f);
                 default: return new Color(0.25f, 0.28f, 0.35f);
             }
         }
@@ -43,6 +50,8 @@ namespace SkillEditor.GraphView
                 case "enum": return new Color(0.66f, 0.55f, 0.98f);
                 case "list_int": return new Color(0.2f, 0.83f, 0.6f);
                 case "string": return new Color(0.96f, 0.45f, 0.71f);
+                case "entity": return new Color(0.98f, 0.8f, 0.3f);
+                case "entity_list": return new Color(0.98f, 0.55f, 0.25f);
                 default: return new Color(0.58f, 0.64f, 0.72f);
             }
         }

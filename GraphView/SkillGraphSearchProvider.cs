@@ -116,7 +116,18 @@ namespace SkillEditor.GraphView
             {
                 foreach (var pair in def.Params ?? new Dictionary<string, ActionParamSpec>())
                 {
-                    if (SkillPortTypes.AreDataTypesCompatible(port.ParamType, pair.Value?.Type))
+                    if (pair.Value == null || pair.Value.Static)
+                    {
+                        continue;
+                    }
+
+                    var candidate = new SkillPortMeta
+                    {
+                        Role = SkillPortRole.DataIn,
+                        ParamKey = pair.Key,
+                        ParamType = pair.Value.PinType,
+                    };
+                    if (SkillPortTypes.PickOutputKey(port, candidate) != null)
                     {
                         return true;
                     }
@@ -127,22 +138,22 @@ namespace SkillEditor.GraphView
 
             if (port.Role == SkillPortRole.DataIn)
             {
-                if (def.IsTrigger)
-                {
-                    return false;
-                }
-
                 var outputKeys = ActionOutputRegistry.GetOutputKeys(def);
                 foreach (var key in outputKeys)
                 {
                     var outType = ActionOutputRegistry.ResolveOutputPortType(def, key);
+                    if (PortTypes.IsChoiceInput(port.ParamKey) && PortTypes.IsEntityType(outType))
+                    {
+                        continue;
+                    }
+
                     if (SkillPortTypes.AreDataTypesCompatible(outType, port.ParamType))
                     {
                         return true;
                     }
                 }
 
-                return def.Params != null && def.Params.Count > 0;
+                return false;
             }
 
             return true;

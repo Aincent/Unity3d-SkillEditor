@@ -100,6 +100,7 @@ namespace SkillEditor.GraphView
             toolbar.Add(CreateToolbarButton("Run", RunSimulate));
             toolbar.Add(CreateToolbarButton("Export JSON", ExportJson));
             toolbar.Add(CreateToolbarButton("Import JSON", ImportJson));
+            toolbar.Add(CreateToolbarButton("Export Case", ExportCase));
             toolbar.Add(CreateToolbarButton("Quick Save", QuickSave));
             toolbar.Add(CreateToolbarButton("Refresh Catalog", RefreshCatalog));
             toolbar.Add(CreateToolbarButton("Frame All", () => _graphView?.FrameAllNodes()));
@@ -607,6 +608,22 @@ namespace SkillEditor.GraphView
             Log("[Export] 已导出: " + path);
         }
 
+        /// <summary>导出成服务端技能图用例（Lua），放进 combat_mgr/graph_cases/ 用 tools/run_graph_cases.lua 试跑 / 回归。</summary>
+        private void ExportCase()
+        {
+            var skillId = string.IsNullOrEmpty(_presenter.Graph.SkillId) ? "draft" : _presenter.Graph.SkillId;
+            var path = EditorUtility.SaveFilePanel(
+                "Export Graph Case (Lua)",
+                Application.dataPath,
+                "case_" + skillId + ".lua",
+                "lua");
+            if (string.IsNullOrEmpty(path)) return;
+            _presenter.ExportCase(path);
+            Log("[Export] 已导出技能图用例: " + path);
+            Log("[Export] 放到 service/combat_mgr/graph_cases/ 后运行: lua tools/run_graph_cases.lua graph_cases/"
+                + Path.GetFileName(path) + " -v");
+        }
+
         private void ImportJson()
         {
             var initial = File.Exists(SkillEditorState.DefaultSkillPath)
@@ -632,7 +649,10 @@ namespace SkillEditor.GraphView
                 _presenter.LoadCatalog(CatalogAssetPath);
                 _palette?.Rebuild();
                 OnPresenterGraphLoaded();
-                Log("[REFRESH] 已刷新 action_catalog");
+                Log(_presenter.Contract != null
+                    ? $"[REFRESH] 已刷新 action_catalog + 服务端节点契约（{_presenter.Contract.Nodes.Count} 个节点）"
+                    : "[REFRESH] 已刷新 action_catalog；没找到 Config/" + SkillGraphPresenter.ContractFileName
+                      + "，端口校验不可用");
             }
             catch (Exception ex)
             {

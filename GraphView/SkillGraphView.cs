@@ -14,7 +14,8 @@ namespace SkillEditor.GraphView
         public const string DragActionTypeKey = "SkillEditor.ActionType";
 
         private readonly SkillGraphPresenter _presenter;
-        private readonly Dictionary<int, ActionDefinition> _catalog;
+        // Refresh Catalog 会换掉 presenter 的字典，所以每次都从 presenter 取。
+        private Dictionary<int, ActionDefinition> _catalog => _presenter.Catalog;
         private SkillGraphSearchProvider _searchProvider;
         private bool _isRebuilding;
         private Vector2 _panelMousePosition;
@@ -35,7 +36,6 @@ namespace SkillEditor.GraphView
         public SkillGraphView(SkillGraphPresenter presenter, Dictionary<int, ActionDefinition> catalog)
         {
             _presenter = presenter;
-            _catalog = catalog;
             EdgeConnectorListener = new SkillEdgeConnectorListener(this);
 
             Insert(0, new GridBackground());
@@ -222,9 +222,26 @@ namespace SkillEditor.GraphView
                 nodeViews[model.Id] = view;
             }
 
+            // 两端节点都在、却连不出来的边（目标参数只能填静态值 / 触发器没有 exec 入口 / 引脚已不存在）：
+            // 留在模型里既看不见也删不掉，这里直接移除并在 Console 提示。
+            var dropped = new List<SkillEdge>();
             foreach (var edge in graph.Edges)
             {
-                ConnectModelEdge(edge, nodeViews);
+                if (!ConnectModelEdge(edge, nodeViews)
+                    && nodeViews.ContainsKey(edge.FromId ?? string.Empty)
+                    && nodeViews.ContainsKey(edge.ToId ?? string.Empty))
+                {
+                    dropped.Add(edge);
+                }
+            }
+
+            foreach (var edge in dropped)
+            {
+                graph.Edges.Remove(edge);
+                Debug.LogWarning(edge.EdgeKind == SkillEdgeKind.Exec
+                    ? $"[SkillEditor] 已移除无法连接的 exec 边 {edge.FromId} -> {edge.ToId}（目标节点没有 exec 入口）"
+                    : $"[SkillEditor] 已移除无法连接的 data 边 {edge.FromId}.{edge.SourceParam} -> {edge.ToId}.{edge.ToParam}"
+                      + "（目标节点没有这个输入引脚，或它只能填静态值）");
             }
 
             _isRebuilding = false;
@@ -234,14 +251,17 @@ namespace SkillEditor.GraphView
             RefreshAllParamLabels();
         }
 
-        public void ConnectModelEdge(SkillEdge model, Dictionary<string, SkillNodeView> nodeViews = null)
+        public bool ConnectModelEdge(SkillEdge model, Dictionary<string, SkillNodeView> nodeViews = null)
         {
             nodeViews ??= nodes.OfType<SkillNodeView>().ToDictionary(n => n.Model.Id, n => n);
             var graphEdge = CreateEdgeElement(model, nodeViews);
             if (graphEdge != null)
             {
                 AddElement(graphEdge);
+                return true;
             }
+
+            return false;
         }
 
         public void ApplyValidationResult(ValidationResult result)
@@ -394,7 +414,8 @@ namespace SkillEditor.GraphView
                 }
                 else
                 {
-                    output = FindNodeView(fromMeta.NodeId)?.ExecOutput;
+                    // 从循环的 body / done 出口拖出来时，接回同一个出口。
+                    output = FindNodeView(fromMeta.NodeId)?.FindExecOutput(fromMeta.ExecPort);
                     input = newView.ExecInput;
                 }
             }
@@ -407,7 +428,7 @@ namespace SkillEditor.GraphView
                         SourceParam = fromMeta.ParamKey,
                     },
                     isOutput: true);
-                input = FindBestDataInput(newView, fromMeta.ParamType);
+                input = FindBestDataInput(newView, fromMeta);
             }
             else if (fromMeta.Role == SkillPortRole.DataIn)
             {
@@ -418,7 +439,7 @@ namespace SkillEditor.GraphView
                         ToParam = fromMeta.ParamKey,
                     },
                     isOutput: false);
-                output = FindBestDataOutput(newView, fromMeta.ParamType);
+                output = FindBestDataOutput(newView, fromMeta);
             }
 
             if (output != null && input != null && output != input)
@@ -433,7 +454,7 @@ namespace SkillEditor.GraphView
             }
         }
 
-        private static Port FindBestDataInput(SkillNodeView nodeView, string paramType)
+        private static Port FindBestDataInput(SkillNodeView nodeView, SkillPortMeta fromMeta)
         {
             foreach (var port in nodeView.AllPorts())
             {
@@ -444,7 +465,7 @@ namespace SkillEditor.GraphView
 
                 if (port.userData is SkillPortMeta meta
                     && meta.Role == SkillPortRole.DataIn
-                    && SkillPortTypes.AreDataTypesCompatible(paramType, meta.ParamType))
+                    && SkillPortTypes.PickOutputKey(fromMeta, meta) != null)
                 {
                     return port;
                 }
@@ -453,12 +474,10 @@ namespace SkillEditor.GraphView
             return null;
         }
 
-        private static Port FindBestDataOutput(SkillNodeView nodeView, string paramType)
+        private static Port FindBestDataOutput(SkillNodeView nodeView, SkillPortMeta inMeta)
         {
-            if (nodeView.PrimaryOutput != null
-                && SkillPortTypes.AreDataTypesCompatible(
-                    (nodeView.PrimaryOutput.userData as SkillPortMeta)?.ParamType ?? "number",
-                    paramType))
+            if (nodeView.PrimaryOutput?.userData is SkillPortMeta outMeta
+                && SkillPortTypes.PickOutputKey(outMeta, inMeta) != null)
             {
                 return nodeView.PrimaryOutput;
             }
@@ -534,6 +553,9 @@ namespace SkillEditor.GraphView
             edge.AddToClassList("skill-exec-edge");
             edge.edgeControl.inputColor = SkillEditorStyles.ExecEdge;
             edge.edgeControl.outputColor = SkillEditorStyles.ExecEdge;
+            edge.tooltip = string.IsNullOrEmpty(model.Port)
+                ? $"exec: {model.FromId} → {model.ToId}"
+                : $"exec[{model.Port}]: {model.FromId} → {model.ToId}";
         }
 
         public override List<Port> GetCompatiblePorts(Port startPort, NodeAdapter nodeAdapter)
@@ -588,7 +610,13 @@ namespace SkillEditor.GraphView
                     return false;
                 }
 
-                return SkillPortTypes.AreDataTypesCompatible(from.ParamType, to.ParamType);
+                return SkillPortTypes.PickOutputKey(from, to) != null;
+            }
+
+            if (from.Role == SkillPortRole.DataIn)
+            {
+                // 从输入引脚反向拖线。
+                return to.Role == SkillPortRole.DataOut && SkillPortTypes.PickOutputKey(to, from) != null;
             }
 
             return false;
@@ -659,22 +687,34 @@ namespace SkillEditor.GraphView
 
             if (outputMeta.Role == SkillPortRole.Exec)
             {
-                var model = new SkillEdge
+                // 一对节点之间只保留一条 exec 边（循环的 body / done 不能同时连到同一个节点）：先撤掉画面上的旧线。
+                foreach (var other in edges.ToList())
                 {
-                    FromId = outputMeta.NodeId,
-                    ToId = inputMeta.NodeId,
-                    EdgeKind = SkillEdgeKind.Exec,
-                };
-                _presenter.Graph.UpsertExecEdge(model.FromId, model.ToId);
-                edge.userData = _presenter.Graph.Edges.LastOrDefault(e =>
-                    e.EdgeKind == SkillEdgeKind.Exec && e.FromId == model.FromId && e.ToId == model.ToId);
+                    if (other != edge
+                        && other.output?.userData is SkillPortMeta otherOut
+                        && other.input?.userData is SkillPortMeta otherIn
+                        && otherOut.Role == SkillPortRole.Exec
+                        && otherOut.NodeId == outputMeta.NodeId
+                        && otherIn.NodeId == inputMeta.NodeId)
+                    {
+                        other.output.Disconnect(other);
+                        other.input.Disconnect(other);
+                        RemoveElement(other);
+                    }
+                }
+
+                edge.userData = _presenter.Graph.UpsertExecEdge(
+                    outputMeta.NodeId,
+                    inputMeta.NodeId,
+                    outputMeta.ExecPort);
                 return;
             }
 
             string sourceParam = null;
             if (outputMeta.Role == SkillPortRole.DataOut)
             {
-                sourceParam = outputMeta.ParamKey;
+                // Return 引脚只有一个：默认出口类型不符时，自动换成类型相符的输出（如 7300 连到 targets 输入时用 targets）。
+                sourceParam = SkillPortTypes.PickOutputKey(outputMeta, inputMeta) ?? outputMeta.ParamKey;
             }
 
             edge.userData = _presenter.Graph.UpsertDataLink(

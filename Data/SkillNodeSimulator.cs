@@ -8,7 +8,9 @@ using System.Text;
 namespace SkillEditor.Data
 {
     /// <summary>
-    /// 对齐 combat_mgr 各 action compute；返回原始 payload，由 NodePayloadNormalizer 转 cache。
+    /// 本地粗略模拟（Run 按钮）：只算数值 / 逻辑 / 条件和几个效果节点的近似输出，没有战斗房间、单位和实体。
+    /// 实体、列表、选目标、变量、循环等节点这里不模拟（见 IsSimulated）；真实行为以服务端试跑为准
+    /// （combat_mgr graph_sandbox.lua / tools/run_graph_cases.lua）。
     /// </summary>
     public static class SkillNodeSimulator
     {
@@ -42,8 +44,27 @@ namespace SkillEditor.Data
             return NodePayloadNormalizer.ToCachePayload(raw);
         }
 
+        /// <summary>本地能模拟的节点；其余节点 Run 时只记一行「未模拟」，不产生输出。</summary>
+        public static bool IsSimulated(int actionType)
+        {
+            return actionType is >= 1100 and <= 1102
+                   or >= 2001 and <= 2012
+                   or >= 7000 and <= 7002
+                   or 7010 or 7011 or 7020 or 7030
+                   or >= 7040 and <= 7043
+                   or >= 7100 and <= 7107
+                   or >= 7200 and <= 7203
+                   or 8000 or 8001
+                   or >= 9000 and <= 9002;
+        }
+
         private static bool IsPureComputeType(int actionType, ActionDefinition def)
         {
+            if (def?.ExecKind != null)
+            {
+                return def.IsPure;
+            }
+
             if (def?.CategoryPath != null && def.CategoryPath.Count > 0)
             {
                 var root = def.CategoryPath[0];
@@ -73,11 +94,61 @@ namespace SkillEditor.Data
                     var value = SafeNumber(Get(p, "value"), 0);
                     return new Dictionary<string, object> { { "result", value } };
                 }
+                case 7001:
+                    return new Dictionary<string, object> { { "result", SafeBool(Get(p, "value")) } };
+                case 7002:
+                    return new Dictionary<string, object>
+                    {
+                        { "result", Convert.ToString(Get(p, "value") ?? string.Empty) },
+                    };
                 case 7010:
                     return new Dictionary<string, object>
                     {
                         { "result", ReadEntityAttr(p, ctx) },
                     };
+                case 7011:
+                    return new Dictionary<string, object>
+                    {
+                        { "result", Math.Floor(SafeNumber(ReadEntityAttr(p, ctx), 0)) },
+                    };
+                case 7040:
+                    return new Dictionary<string, object> { { "result", SafeInt(ctx.SkillId, 0) } };
+                case 7041:
+                    return new Dictionary<string, object> { { "result", ctx.SkillLevel } };
+                case 7042:
+                    return new Dictionary<string, object> { { "result", ctx.StepIndex } };
+                case 7043:
+                    return new Dictionary<string, object> { { "result", ctx.Prev } };
+                case 7105:
+                    return new Dictionary<string, object>
+                    {
+                        { "result", Math.Min(SafeNumber(Get(p, "a"), 0), SafeNumber(Get(p, "b"), 0)) },
+                    };
+                case 7106:
+                    return new Dictionary<string, object>
+                    {
+                        { "result", Math.Max(SafeNumber(Get(p, "a"), 0), SafeNumber(Get(p, "b"), 0)) },
+                    };
+                case 7107:
+                    return new Dictionary<string, object> { { "result", CompareValue(p) } };
+                case 7200:
+                    return new Dictionary<string, object>
+                    {
+                        { "result", SafeBool(Get(p, "a")) && SafeBool(Get(p, "b")) },
+                    };
+                case 7201:
+                    return new Dictionary<string, object>
+                    {
+                        { "result", SafeBool(Get(p, "a")) || SafeBool(Get(p, "b")) },
+                    };
+                case 7202:
+                    return new Dictionary<string, object> { { "result", !SafeBool(Get(p, "x")) } };
+                case 7203:
+                {
+                    // 条件选择：cond 为真取 a，否则取 b（不限类型，原样选出）；选中的那一支没有值时输出 0（同服务端）。
+                    var picked = Get(p, SafeBool(Get(p, "cond")) ? "a" : "b");
+                    return new Dictionary<string, object> { { "result", picked ?? 0 } };
+                }
                 case 7020:
                     return new Dictionary<string, object>
                     {
@@ -306,7 +377,8 @@ namespace SkillEditor.Data
 
         private static object ClampValue(Dictionary<string, object> p)
         {
-            var x = SafeNumber(Get(p, "value"), 0);
+            // 服务端端口名是 x（旧图里叫 value）。
+            var x = SafeNumber(Get(p, "x") ?? Get(p, "value"), 0);
             var lo = SafeNumber(Get(p, "min"), 0);
             var hi = SafeNumber(Get(p, "max"), 1);
             if (lo > hi)

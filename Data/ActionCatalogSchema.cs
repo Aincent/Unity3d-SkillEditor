@@ -47,5 +47,8 @@ namespace SkillEditor.Data
     {
         public ActionCatalogSchema Schema { get; set; } = new ActionCatalogSchema();
         public Dictionary<int, ActionDefinition> ByType { get; set; } = new Dictionary<int, ActionDefinition>();
+
+        /// <summary>服务端节点契约；没找到契约文件时为 null（只按 catalog 工作，不做端口校验）。</summary>
+        public NodeContract Contract { get; set; }
     }
 }
